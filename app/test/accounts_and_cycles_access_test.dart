@@ -112,17 +112,16 @@ void main() {
     expect(find.textContaining('2,000.00'), findsWidgets);
   });
 
-  test('upgrading from v1 turns old "loan" accounts into debts', () async {
+  test('opening a database with old "loan" accounts turns them into debts', () async {
     final dir = await Directory.systemTemp.createTemp('everyday_mo_migration');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/db.sqlite');
 
-    // Make a v1 database holding an account of the old kind.
+    // A database holding an account of the old kind.
     var db = AppDatabase(NativeDatabase(file));
     await AccountRepository(db)
         .create(name: 'Renmoney', kind: AccountKind.bank, openingBalance: -500000, openingAt: DateTime(2026), colorValue: 0);
     await db.customStatement("UPDATE accounts SET kind = 'loan'");
-    await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
     db = AppDatabase(NativeDatabase(file));

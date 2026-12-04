@@ -13,7 +13,8 @@ const uuid = Uuid();
 ///   Lending more is a transfer into it; being paid back is a transfer out
 ///   of it into the account the money lands in.
 ///
-/// Stored by name, so renaming a value needs a migration (see AppDatabase).
+/// Stored by name, so renaming a value needs its rows updated (see
+/// AppDatabase's beforeOpen).
 enum AccountKind {
   bank,
   wallet,
