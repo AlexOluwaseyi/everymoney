@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/cycles.dart';
 import '../../core/dates.dart';
 import '../../core/icons.dart';
 import '../../core/money.dart';
@@ -11,6 +12,7 @@ import '../../data/db/app_database.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../accounts/account_style.dart';
+import '../cycles/start_cycle.dart';
 import 'calculator.dart';
 import 'keypad.dart';
 import 'pickers.dart';
@@ -38,6 +40,9 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
   String? _accountId;
   String? _toAccountId;
   String? _categoryId;
+
+  /// Set only when the entry is moved to a cycle other than its date's.
+  String? _cycleId;
   DateTime _when = DateTime.now();
   Calculator _calc = Calculator();
   final _note = TextEditingController();
@@ -73,13 +78,18 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
         _accountId = e.accountId;
         _toAccountId = e.toAccountId;
         _categoryId = e.categoryId;
+        _cycleId = e.cycleId;
         _when = e.occurredAt;
         _calc = Calculator.fromKobo(e.amount);
         _note.text = e.note;
       });
     } else if (_accountId == null) {
+      // Default to the last account used, else the first one you have.
+      // `.future` waits for the stream's first value instead of maybe-null.
+      final accounts = (await ref.read(accountsProvider.future)).where((a) => !a.account.archived);
       final last = await ref.read(prefsRepositoryProvider).get('lastAccountId');
-      if (mounted && last != null) setState(() => _accountId ??= last);
+      final pick = accounts.any((a) => a.account.id == last) ? last : accounts.firstOrNull?.account.id;
+      if (mounted && pick != null) setState(() => _accountId ??= pick);
     }
   }
 
@@ -177,14 +187,73 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
           categoryId: _categoryId,
           occurredAt: _when,
           note: _note.text,
+          cycleId: _cycleId,
         ));
     await ref.read(prefsRepositoryProvider).set('lastAccountId', _accountId!);
     if (!mounted) return;
+
+    // Salary just came in? Offer to start a cycle at that moment, unless a
+    // cycle started in the last week (a second salary-like payment).
+    final cycleRepo = ref.read(cycleRepositoryProvider);
+    final open = ref.read(cyclesProvider).value?.lastOrNull;
+    final isSalary = _kind == EntryKind.income &&
+        ref.read(categoriesProvider(CategoryKind.income)).value?.where((c) => c.id == _categoryId).firstOrNull?.name ==
+            'Salary';
+    final offerCycle = !_editing && isSalary && (open == null || _when.isAfter(open.startAt.add(const Duration(days: 7))));
+    final at = _when;
+
     context.pop();
-    messenger.showSnackBar(SnackBar(
-      content: Text(_editing ? 'Entry updated' : 'Saved ${Money.format(amount)}'),
-      duration: const Duration(seconds: 2),
-    ));
+    messenger.showSnackBar(offerCycle
+        ? SnackBar(
+            content: Text('Saved ${Money.format(amount)}. Salary’s in: start a new cycle?'),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(
+              label: 'Start cycle',
+              onPressed: () => startCycleWithUndo(cycleRepo, messenger, at),
+            ),
+          )
+        : SnackBar(
+            content: Text(_editing ? 'Entry updated' : 'Saved ${Money.format(amount)}'),
+            duration: const Duration(seconds: 2),
+          ));
+  }
+
+  /// Lets an entry count in the cycle before or after the one its time
+  /// falls in, e.g. rent paid early from next cycle's money.
+  Future<void> _pickCycle(List<Cycle> cycles) async {
+    final natural = cycleAt(_when, cycles);
+    final i = natural == null ? -1 : cycles.indexOf(natural);
+    final options = <Cycle?>[
+      if (i > 0) cycles[i - 1],
+      natural, // null here means "before your first cycle"
+      if (i + 1 < cycles.length) cycles[i + 1],
+    ];
+    final picked = await showModalBottomSheet<(Cycle?,)>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('Which cycle does this count in?')),
+            for (final c in options)
+              ListTile(
+                leading: Icon(
+                  (c?.id == (_cycleId ?? natural?.id)) ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                ),
+                title: Text(c == null ? 'Before your first cycle' : cycleLabel(c)),
+                subtitle: c == natural ? const Text('By its date') : null,
+                // A one-item record, so "picked nothing" (null) differs from
+                // "picked the before-cycles period" ((null,)).
+                onTap: () => Navigator.pop(context, (c,)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    final (c,) = picked;
+    setState(() => _cycleId = (c == null || c.id == natural?.id) ? null : c.id);
   }
 
   Future<void> _delete() async {
@@ -201,6 +270,19 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     ));
   }
 
+  Widget _cycleRow(List<Cycle> cycles) {
+    final pinned = cycles.where((c) => c.id == _cycleId).firstOrNull;
+    final shown = pinned ?? cycleAt(_when, cycles);
+    final label = shown == null ? 'Before your first cycle' : cycleLabel(shown);
+    return Align(
+      child: TextButton.icon(
+        onPressed: () => _pickCycle(cycles),
+        icon: Icon(pinned != null ? Icons.push_pin_outlined : Icons.loop, size: 18),
+        label: Text('Counts in: $label${pinned != null ? ' (moved)' : ''}'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(accountsProvider).value ?? const [];
@@ -211,6 +293,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
 
     Account? acc(String? id) => accounts.where((a) => a.account.id == id).firstOrNull?.account;
     final category = cats.where((c) => c.id == _categoryId).firstOrNull;
+    final cycles = ref.watch(cyclesProvider).value ?? const <Cycle>[];
     final money = context.money;
     final kindColor = switch (_kind) {
       EntryKind.income => money.income,
@@ -329,7 +412,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
                               counterText: '',
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          if (cycles.isNotEmpty) _cycleRow(cycles) else const SizedBox(height: 12),
                           _AmountDisplay(calc: _calc, color: kindColor, onBackspace: () => _onKey(const BackspaceKey()),
                               onClear: () => setState(_calc.clear)),
                           SizedBox(

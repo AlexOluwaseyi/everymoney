@@ -59,10 +59,7 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
       }
-      b.insertAll(prefs, [
-        PrefsCompanion.insert(key: 'currency', value: 'NGN'),
-        PrefsCompanion.insert(key: 'expectedPayday', value: '25'),
-      ]);
+      b.insert(prefs, PrefsCompanion.insert(key: 'currency', value: 'NGN'));
     });
   }
 }

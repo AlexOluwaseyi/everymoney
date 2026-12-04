@@ -42,6 +42,7 @@ class EntryDraft {
     this.categoryId,
     required this.occurredAt,
     this.note = '',
+    this.cycleId,
   });
 
   /// Null for a new entry.
@@ -53,6 +54,10 @@ class EntryDraft {
   final String? categoryId;
   final DateTime occurredAt;
   final String note;
+
+  /// Pins the entry to a cycle other than the one its time falls in.
+  /// Null means "count it by its date", which is almost always right.
+  final String? cycleId;
 }
 
 /// Totals for a period. Transfers are left out: moving money between your

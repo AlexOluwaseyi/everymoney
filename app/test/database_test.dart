@@ -20,7 +20,7 @@ void main() {
     expect(cats.map((c) => c.name), isNot(contains('Savings')));
 
     final prefs = {for (final p in await db.select(db.prefs).get()) p.key: p.value};
-    expect(prefs, {'currency': 'NGN', 'expectedPayday': '25'});
+    expect(prefs, {'currency': 'NGN'});
   });
 
   test('rows get a UUID and timestamps automatically', () async {

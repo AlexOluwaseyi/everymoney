@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/cycles.dart';
 import '../db/app_database.dart';
 import '../models.dart';
 
@@ -7,9 +8,23 @@ class EntryRepository {
   EntryRepository(this._db);
   final AppDatabase _db;
 
+  /// The entries that count in a period (see [Period] for the rules).
+  Stream<List<EntryView>> watchPeriod(Period p) =>
+      watch(from: p.start, to: p.end, cycleId: p.cycleId, unpinnedOnly: true);
+
   /// Entries in `[from, to)`, optionally only those touching one account,
   /// newest first, joined with their accounts and category.
-  Stream<List<EntryView>> watch({DateTime? from, DateTime? to, String? accountId}) {
+  ///
+  /// With [cycleId], entries pinned to that cycle are included wherever their
+  /// date is. With [unpinnedOnly], entries pinned to some cycle are left out
+  /// of plain date ranges, because they belong to that cycle instead.
+  Stream<List<EntryView>> watch({
+    DateTime? from,
+    DateTime? to,
+    String? accountId,
+    String? cycleId,
+    bool unpinnedOnly = false,
+  }) {
     final e = _db.entries;
     // The accounts table is joined twice (from and to), so the second copy
     // needs its own name in SQL: an alias.
@@ -21,9 +36,13 @@ class EntryRepository {
       leftOuterJoin(_db.categories, _db.categories.id.equalsExp(e.categoryId)),
     ]);
 
-    Expression<bool> where = e.deletedAt.isNull();
-    if (from != null) where &= e.occurredAt.isBiggerOrEqualValue(from);
-    if (to != null) where &= e.occurredAt.isSmallerThanValue(to);
+    Expression<bool> inRange = const Constant(true);
+    if (from != null) inRange &= e.occurredAt.isBiggerOrEqualValue(from);
+    if (to != null) inRange &= e.occurredAt.isSmallerThanValue(to);
+    if (unpinnedOnly) inRange = e.cycleId.isNull() & inRange;
+    if (cycleId != null) inRange = e.cycleId.equals(cycleId) | inRange;
+
+    Expression<bool> where = e.deletedAt.isNull() & inRange;
     if (accountId != null) where &= e.accountId.equals(accountId) | e.toAccountId.equals(accountId);
     q
       ..where(where)
@@ -61,6 +80,7 @@ class EntryRepository {
       categoryId: Value(isTransfer ? null : d.categoryId),
       occurredAt: Value(d.occurredAt),
       note: Value(d.note.trim()),
+      cycleId: Value(d.cycleId),
       updatedAt: Value(DateTime.now()),
     );
     if (d.id == null) {
@@ -68,6 +88,16 @@ class EntryRepository {
     }
     await (_db.update(_db.entries)..where((x) => x.id.equals(d.id!))).write(row);
     return d.id!;
+  }
+
+  /// When the oldest entry happened, to know if anything predates the first cycle.
+  Stream<DateTime?> watchEarliest() {
+    final e = _db.entries;
+    final earliest = e.occurredAt.min();
+    final q = _db.selectOnly(e)
+      ..addColumns([earliest])
+      ..where(e.deletedAt.isNull());
+    return q.map((r) => r.read(earliest)).watchSingle();
   }
 
   Future<void> delete(String id) => _setDeleted(id, DateTime.now());

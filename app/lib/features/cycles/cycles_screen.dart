@@ -1,0 +1,119 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/cycles.dart';
+import '../../core/dates.dart';
+import '../../data/db/app_database.dart';
+import '../../data/providers.dart';
+import '../../data/repositories/cycle_repository.dart';
+import '../entries/entry_list.dart';
+import 'start_cycle.dart';
+
+/// Every cycle, newest first, with ways to fix mistakes: move a start time
+/// or remove a cycle (merging it into the one before).
+class CyclesScreen extends ConsumerWidget {
+  const CyclesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cycles = ref.watch(cyclesProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cycles')),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab-cycles',
+        onPressed: () => showStartCycleDialog(context, ref),
+        icon: const Icon(Icons.play_arrow),
+        label: const Text('Start new cycle'),
+      ),
+      body: cycles.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('$e')),
+        data: (list) {
+          if (list.isEmpty) {
+            return const EmptyHint(
+              icon: Icons.loop,
+              text: 'No cycles yet. Start one when your salary lands: everything from that moment counts in it, '
+                  'until you start the next.',
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              for (final (i, c) in list.indexed.toList().reversed) _CycleTile(c, number: i + 1, isFirst: i == 0),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+enum _Action { moveStart, remove }
+
+class _CycleTile extends ConsumerWidget {
+  const _CycleTile(this.cycle, {required this.number, required this.isFirst});
+  final Cycle cycle;
+  final int number;
+  final bool isFirst;
+
+  Future<void> _moveStart(BuildContext context, WidgetRef ref) async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: cycle.startAt,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      helpText: 'When did cycle $number start?',
+    );
+    if (d == null || !context.mounted) return;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(cycle.startAt));
+    if (!context.mounted) return;
+    final at = DateTime(d.year, d.month, d.day, t?.hour ?? 0, t?.minute ?? 0);
+    try {
+      await ref.read(cycleRepositoryProvider).moveStart(cycle.id, at);
+    } on CycleException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Remove cycle $number?'),
+        content: Text(isFirst
+            ? 'Its entries will count as “before your first cycle”. Nothing is deleted.'
+            : 'It merges into the cycle before, which will run until this one ended. Nothing is deleted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(cycleRepositoryProvider).remove(cycle.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = cycle.endAt == null;
+    final t = Theme.of(context);
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: open ? t.colorScheme.primary : t.colorScheme.surfaceContainerHighest,
+        foregroundColor: open ? t.colorScheme.onPrimary : t.colorScheme.onSurfaceVariant,
+        child: Text('$number'),
+      ),
+      title: Text(cycleLabel(cycle)),
+      subtitle: Text(open
+          ? cycleDetail(cycle)
+          : '${cycleDetail(cycle)} · ${fmtDate(cycle.startAt)}, ${fmtTime(cycle.startAt)} → ${fmtDate(cycle.endAt!)}, ${fmtTime(cycle.endAt!)}'),
+      trailing: PopupMenuButton<_Action>(
+        tooltip: 'Cycle options',
+        onSelected: (a) => a == _Action.moveStart ? _moveStart(context, ref) : _remove(context, ref),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: _Action.moveStart, child: Text('Change start time')),
+          PopupMenuItem(value: _Action.remove, child: Text('Remove')),
+        ],
+      ),
+    );
+  }
+}

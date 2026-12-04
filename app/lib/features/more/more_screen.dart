@@ -1,72 +1,37 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/icons.dart';
-import '../../data/db/app_database.dart';
+import '../../core/cycles.dart';
 import '../../data/providers.dart';
 
-/// For now this lists the categories straight from the database, which
-/// proves storage works on every platform. Settings, goals, IOUs and
-/// investments will be added here in later phases.
-///
-/// ConsumerWidget is a StatelessWidget that can read Riverpod providers
-/// through `ref`.
+/// Everything that isn't a main tab. Settings, goals, IOUs and investments
+/// join this list in later phases.
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ref.watch rebuilds this widget whenever the provider emits new data.
-    final cats = ref.watch(categoriesProvider(null));
-
+    final open = ref.watch(cyclesProvider).value?.lastOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
-      body: cats.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Could not open the database: $e')),
-        data: (list) {
-          final income = list.where((c) => c.kind == CategoryKind.income).toList();
-          final expense = list.where((c) => c.kind == CategoryKind.expense).toList();
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              _Header('Income categories'),
-              ...income.map(_CategoryTile.new),
-              _Header('Expense categories'),
-              ...expense.map(_CategoryTile.new),
-            ],
-          );
-        },
+      appBar: AppBar(title: const Text('More')),
+      body: ListView(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.loop),
+            title: const Text('Cycles'),
+            subtitle: Text(open == null ? 'Not started yet' : 'Current: ${cycleLabel(open)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/cycles'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.sell_outlined),
+            title: const Text('Categories'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/categories'),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-      );
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile(this.c);
-  final Category c;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Color(c.colorValue);
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        child: Icon(iconFor(c.iconKey), size: 20),
-      ),
-      title: Text(c.name),
     );
   }
 }

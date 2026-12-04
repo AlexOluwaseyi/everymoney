@@ -19,7 +19,16 @@ Future<void> settleWithDb(WidgetTester tester) async {
 }
 
 /// Runs the whole app with an in-memory database at a given screen size.
-Future<AppDatabase> pumpApp(WidgetTester tester, {Size size = const Size(400, 860)}) async {
+///
+/// Put test data in with [seed], which runs *before* the app is on screen.
+/// Writing afterwards can deadlock: each write makes drift re-run the
+/// screen's live queries, and those only finish when the fake clock is
+/// pumped, which can't happen while the next write is waiting for them.
+Future<AppDatabase> pumpApp(
+  WidgetTester tester, {
+  Size size = const Size(400, 860),
+  Future<void> Function(AppDatabase db)? seed,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -31,6 +40,7 @@ Future<AppDatabase> pumpApp(WidgetTester tester, {Size size = const Size(400, 86
   // timer for a moment after the last listener leaves, which a test flags as
   // a leaked timer.
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+  if (seed != null) await tester.runAsync(() => seed(db));
   await tester.pumpWidget(ProviderScope(
     overrides: [databaseProvider.overrideWithValue(db)],
     child: const EverydayMoApp(),
@@ -42,4 +52,19 @@ Future<AppDatabase> pumpApp(WidgetTester tester, {Size size = const Size(400, 86
     await tester.runAsync(db.close);
   });
   return db;
+}
+
+Future<void> tapKey(WidgetTester tester, String label) => tester.tap(find.byKey(ValueKey('key-$label')));
+
+/// Adds an account through the Accounts tab's form (must be on that tab).
+Future<void> addAccount(WidgetTester tester, String name, String balance) async {
+  await tester.tap(find.text('Add new account'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.widgetWithText(TextFormField, 'Account name'), name);
+  await tester.enterText(find.widgetWithText(TextFormField, 'Current balance'), balance);
+  final save = find.widgetWithText(FilledButton, 'Add account');
+  await tester.ensureVisible(save); // the form scrolls on small phones
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+  await settleWithDb(tester);
 }

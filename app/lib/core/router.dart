@@ -6,6 +6,8 @@ import '../features/accounts/account_detail_screen.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/analysis/analysis_screen.dart';
 import '../features/budgets/budgets_screen.dart';
+import '../features/categories/categories_screen.dart';
+import '../features/cycles/cycles_screen.dart';
 import '../features/entries/entry_editor_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/records/records_screen.dart';
@@ -33,7 +35,14 @@ final appRouter = GoRouter(
             GoRoute(path: ':id', builder: (_, s) => AccountDetailScreen(accountId: s.pathParameters['id']!)),
           ],
         ),
-        _branch('/more', (_) => const MoreScreen()),
+        _branch(
+          '/more',
+          (_) => const MoreScreen(),
+          children: [
+            GoRoute(path: 'cycles', builder: (_, _) => const CyclesScreen()),
+            GoRoute(path: 'categories', builder: (_, _) => const CategoriesScreen()),
+          ],
+        ),
       ],
     ),
     // `/entry/new` must come before `/entry/:id`, or "new" would be read as an id.

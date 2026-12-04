@@ -4,20 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
-Future<void> tapKey(WidgetTester tester, String label) => tester.tap(find.byKey(ValueKey('key-$label')));
-
-Future<void> addAccount(WidgetTester tester, String name, String balance) async {
-  await tester.tap(find.text('Add new account'));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.widgetWithText(TextFormField, 'Account name'), name);
-  await tester.enterText(find.widgetWithText(TextFormField, 'Current balance'), balance);
-  final save = find.widgetWithText(FilledButton, 'Add account');
-  await tester.ensureVisible(save); // the form scrolls on small phones
-  await tester.pumpAndSettle();
-  await tester.tap(save);
-  await settleWithDb(tester);
-}
-
 void main() {
   testWidgets('add an account, record an expense with the keypad, see it everywhere', (tester) async {
     await pumpApp(tester);
@@ -37,10 +23,8 @@ void main() {
     await settleWithDb(tester);
     expect(find.text('New entry'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Access').last);
-    await tester.pumpAndSettle();
+    // With no account used yet, the first account is chosen for you.
+    expect(find.widgetWithText(OutlinedButton, 'Access'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'Category'));
     await tester.pumpAndSettle();
@@ -91,11 +75,9 @@ void main() {
     await settleWithDb(tester);
     await tester.tap(find.text('Transfer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Account').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Access').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Account').last);
+    // "From" starts on the first account; pick "To".
+    expect(find.widgetWithText(OutlinedButton, 'Access'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Account'));
     await tester.pumpAndSettle();
     // "From" is hidden from the "To" list, so only PiggyVest is offered.
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Access')), findsNothing);
@@ -135,6 +117,6 @@ void main() {
     // Enter tries to save; with no category yet it explains what's missing.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await settleWithDb(tester);
-    expect(find.text('Choose an account.'), findsOneWidget);
+    expect(find.text('Choose a category.'), findsOneWidget);
   });
 }

@@ -21,6 +21,8 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('More'));
     await settleWithDb(tester);
+    await tester.tap(find.text('Categories'));
+    await settleWithDb(tester);
     expect(find.text('Income categories'), findsOneWidget);
     expect(find.text('Salary'), findsOneWidget);
   });

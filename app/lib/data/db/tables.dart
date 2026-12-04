@@ -98,7 +98,7 @@ class Entries extends Table with SyncColumns {
   TextColumn get cycleId => text().nullable().references(Cycles, #id)();
 }
 
-/// Small key/value settings: currency, expected payday, theme…
+/// Small key/value settings: currency, last account used, theme…
 class Prefs extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
