@@ -9,6 +9,7 @@ import 'core/money.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
+import 'features/reminders/reminders.dart';
 
 void main() {
   // Web addresses like /everymoney/records instead of /everymoney/#/records.
@@ -55,7 +56,7 @@ class EverydayMoApp extends ConsumerWidget {
       // Every amount on screen reads Money.currency while it's drawn. A new
       // key when the currency changes rebuilds the screens beneath, so they
       // all switch at once; the router keeps you on the same page.
-      builder: (context, child) => KeyedSubtree(key: ValueKey(currency), child: child!),
+      builder: (context, child) => ReminderSync(child: KeyedSubtree(key: ValueKey(currency), child: child!)),
     );
   }
 }
