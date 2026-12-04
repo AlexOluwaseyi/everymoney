@@ -1,0 +1,52 @@
+# Builds the Flutter web app and publishes it to GitHub Pages at
+# https://<owner>.github.io/<repo>/ whenever app/ changes on `dev`.
+#
+# One-time setup in the repo: Settings → Pages → Source: GitHub Actions.
+# GitHub Pages can't send the cross-origin isolation headers in
+# app/web/_headers, so the app uses IndexedDB storage there (it still works).
+name: Deploy web to GitHub Pages
+
+on:
+  push:
+    branches: [dev]
+    paths: ['app/**', '.github/workflows/deploy-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push replaces a waiting one.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # The site lives under /<repo>/, so links and files must start there.
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
