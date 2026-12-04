@@ -1,0 +1,89 @@
+import 'package:drift/drift.dart';
+
+import '../db/app_database.dart';
+import '../models.dart';
+
+class AccountRepository {
+  AccountRepository(this._db);
+  final AppDatabase _db;
+
+  /// Every account with its balance, kept live.
+  ///
+  /// Balance = opening balance + every entry from `opening_at` onward.
+  /// Entries before `opening_at` are already inside the opening balance, so
+  /// importing old history later never double-counts.
+  ///
+  /// This is written in SQL because the database can add up thousands of
+  /// rows far faster than loading them into Dart. `readsFrom` tells drift
+  /// which tables to watch, so the stream re-runs when an entry changes.
+  Stream<List<AccountWithBalance>> watchWithBalances() {
+    return _db.customSelect(
+      '''
+      SELECT a.*,
+        a.opening_balance + COALESCE((
+          SELECT SUM(CASE
+            WHEN e.kind = 'income'   AND e.account_id    = a.id THEN  e.amount
+            WHEN e.kind = 'expense'  AND e.account_id    = a.id THEN -e.amount
+            WHEN e.kind = 'transfer' AND e.account_id    = a.id THEN -e.amount
+            WHEN e.kind = 'transfer' AND e.to_account_id = a.id THEN  e.amount
+            ELSE 0 END)
+          FROM entries e
+          WHERE e.deleted_at IS NULL
+            AND (e.account_id = a.id OR e.to_account_id = a.id)
+            AND e.occurred_at >= a.opening_at
+        ), 0) AS balance
+      FROM accounts a
+      WHERE a.deleted_at IS NULL
+      ORDER BY a.archived, a.sort_order, a.created_at
+      ''',
+      readsFrom: {_db.accounts, _db.entries},
+    ).watch().map((rows) => [
+          for (final r in rows)
+            AccountWithBalance(_db.accounts.map(r.data), r.read<int>('balance')),
+        ]);
+  }
+
+  Future<Account?> getById(String id) =>
+      (_db.select(_db.accounts)..where((a) => a.id.equals(id))).getSingleOrNull();
+
+  Future<Account> create({
+    required String name,
+    required AccountKind kind,
+    String? institution,
+    required int openingBalance,
+    required DateTime openingAt,
+    required int colorValue,
+  }) async {
+    final count = await _db.accounts.count().getSingle();
+    return _db.into(_db.accounts).insertReturning(AccountsCompanion.insert(
+          name: name,
+          kind: kind,
+          institution: Value(institution),
+          openingBalance: Value(openingBalance),
+          openingAt: openingAt,
+          colorValue: colorValue,
+          sortOrder: Value(count),
+        ));
+  }
+
+  Future<void> update(String id, AccountsCompanion changes) =>
+      (_db.update(_db.accounts)..where((a) => a.id.equals(id)))
+          .write(changes.copyWith(updatedAt: Value(DateTime.now())));
+
+  Future<void> setArchived(String id, bool archived) =>
+      update(id, AccountsCompanion(archived: Value(archived)));
+
+  /// Accounts with entries can only be archived, otherwise those entries
+  /// would point at nothing and past balances would change.
+  Future<bool> hasEntries(String id) async {
+    final e = _db.entries;
+    final q = _db.selectOnly(e)
+      ..addColumns([e.id.count()])
+      ..where(e.deletedAt.isNull() & (e.accountId.equals(id) | e.toAccountId.equals(id)));
+    return (await q.map((r) => r.read(e.id.count())!).getSingle()) > 0;
+  }
+
+  /// Soft delete: the row stays, marked deleted, so it can sync later.
+  Future<void> delete(String id) => update(id, AccountsCompanion(deletedAt: Value(DateTime.now())));
+  Future<void> restore(String id) => update(id, const AccountsCompanion(deletedAt: Value(null)));
+}
