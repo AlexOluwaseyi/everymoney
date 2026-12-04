@@ -46,6 +46,9 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   late final TextEditingController _platform;
   String? _type;
 
+  /// Off: recorded, but not counted in the total, books or Records.
+  bool _inTotal = true;
+
   bool get _isInvestment => _kind == AccountKind.investment;
   DateTime? _goalDue;
   String? _institution;
@@ -66,6 +69,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     _institution = a?.institution;
     _platform = TextEditingController(text: a?.institution ?? '');
     _type = a?.investmentType;
+    _inTotal = a?.countInTotal ?? true;
     _kind = a?.kind ?? widget.initialKind ?? AccountKind.bank;
     final opening = a?.openingBalance ?? 0;
     // Debts are stored negative (you owe it) but typed as a positive amount.
@@ -141,6 +145,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         goalTarget: Value(goalTarget),
         goalDueAt: Value(goalDue),
         investmentType: Value(type),
+        countInTotal: Value(_inTotal),
       );
       try {
         await repo.update(widget.existing!.id, changes);
@@ -161,6 +166,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         goalTarget: goalTarget,
         goalDueAt: goalDue,
         investmentType: type,
+        countInTotal: _inTotal,
       );
       // Worth more (or less) than was put in: the difference is a gain or
       // loss from day one, so "put in" stays what you actually paid.
@@ -434,6 +440,19 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                   ),
                 ),
               ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _inTotal,
+                onChanged: (v) => setState(() => _inTotal = v),
+                title: const Text('Count in total'),
+                subtitle: Text(
+                  _inTotal
+                      ? 'Part of your total, the books, Records and Analysis.'
+                      : 'Recorded here, but left out of your total, the books, '
+                            'Records and Analysis. Transfers to and from your '
+                            'other accounts still show.',
+                ),
+              ),
               const SizedBox(height: 8),
               Text('Colour', style: t.textTheme.labelLarge),
               const SizedBox(height: 8),

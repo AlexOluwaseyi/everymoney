@@ -8,6 +8,10 @@ no server.
 
 - **Accounts:** banks, wallets, cash, savings, investments, debts you owe and
   money you've lent, each with a live balance.
+  Put them in your own order, and leave any out of the total (an
+  investment, a savings pot you don't touch): they're still recorded, but
+  stay out of the total, the books and Records unless money moves to or from
+  an account that counts.
 - **Entries:** income, expenses and transfers, with a calculator keypad.
   Saving to PiggyVest is a transfer, never spending.
 - **Pay cycles** that start whenever your salary lands, not on a fixed date.

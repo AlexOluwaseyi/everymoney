@@ -11,6 +11,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -118,6 +119,27 @@ void main() {
       validateItems: (newDb) async {
         final a = await newDb.select(newDb.accounts).getSingle();
         expect((a.institution, a.openingBalance, a.investmentType), ('Bamboo', 20000000, null));
+      },
+    );
+  });
+
+  // Accounts gained "count in total"; every existing account still counts.
+  test('migration from v4 to v5 keeps every account in the total', () async {
+    const t = 1795000000;
+    const account = v4.AccountsData(
+        id: 'inv', createdAt: t, updatedAt: t, name: 'US stocks', kind: 'investment', institution: 'Bamboo',
+        investmentType: 'US stocks', openingBalance: 20000000, openingAt: t, colorValue: 0xFF7C3AED, archived: 0,
+        sortOrder: 0);
+    await verifier.testWithDataIntegrity(
+      oldVersion: 4,
+      newVersion: 5,
+      createOld: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) => batch.insert(oldDb.accounts, account),
+      validateItems: (newDb) async {
+        final a = await newDb.select(newDb.accounts).getSingle();
+        expect((a.investmentType, a.openingBalance, a.countInTotal), ('US stocks', 20000000, 1));
       },
     );
   });

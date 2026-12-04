@@ -42,14 +42,14 @@ class AccountDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: a.archived
-          ? null
-          : FloatingActionButton(
-              heroTag: 'fab-account-detail',
-              tooltip: 'Add entry to ${a.name}',
-              onPressed: () => openNewEntry(context, ref, accountId: a.id),
-              child: const Icon(Icons.add),
-            ),
+      // Archived accounts can still take records: archiving only hides an
+      // account from pickers and the total.
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'fab-account-detail',
+        tooltip: 'Add entry to ${a.name}',
+        onPressed: () => openNewEntry(context, ref, accountId: a.id),
+        child: const Icon(Icons.add),
+      ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

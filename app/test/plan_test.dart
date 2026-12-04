@@ -8,7 +8,7 @@ var _n = 0;
 
 Account acct(String name, AccountKind kind) => Account(
     id: name, name: name, kind: kind, openingBalance: 0, openingAt: t, colorValue: 0,
-    archived: false, sortOrder: 0, createdAt: t, updatedAt: t);
+    archived: false, countInTotal: true, sortOrder: 0, createdAt: t, updatedAt: t);
 
 EntryView v(EntryKind kind, int amount, Account from, {Account? to}) => EntryView(
       entry: Entry(id: 'e${_n++}', kind: kind, amount: amount, accountId: from.id, toAccountId: to?.id,

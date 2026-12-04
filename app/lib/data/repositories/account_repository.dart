@@ -57,6 +57,7 @@ class AccountRepository {
     int? goalTarget,
     DateTime? goalDueAt,
     String? investmentType,
+    bool countInTotal = true,
   }) async {
     final count = await _db.accounts.count().getSingle();
     return _db.into(_db.accounts).insertReturning(AccountsCompanion.insert(
@@ -70,6 +71,7 @@ class AccountRepository {
           goalTarget: Value(goalTarget),
           goalDueAt: Value(goalDueAt),
           investmentType: Value(investmentType),
+          countInTotal: Value(countInTotal),
         ));
   }
 
@@ -148,6 +150,14 @@ class AccountRepository {
       _db.accounts,
     )..where((a) => a.id.equals(id))).write(AccountsCompanion(deletedAt: const Value(null), updatedAt: Value(now)));
   });
+
+  /// Saves the order accounts are listed in: [ids] first to last.
+  Future<void> reorder(List<String> ids) => _db.transaction(() async {
+        for (final (i, id) in ids.indexed) {
+          await (_db.update(_db.accounts)..where((a) => a.id.equals(id)))
+              .write(AccountsCompanion(sortOrder: Value(i), updatedAt: Value(DateTime.now())));
+        }
+      });
 
   /// Soft delete: the row stays, marked deleted, so it can sync later.
   Future<void> delete(String id) => update(id, AccountsCompanion(deletedAt: Value(DateTime.now())));

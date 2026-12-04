@@ -186,7 +186,7 @@ void main() {
     expect(find.textContaining('took out ₦250,000.00'), findsOneWidget);
     expect(find.textContaining('a gain of ₦50,000.00 (+25.0%)'), findsOneWidget);
     expect(find.text('Taken out so far: ₦250,000.00 (counted in the gain)'), findsOneWidget);
-    expect(find.text('Update value'), findsNothing); // closed: no actions but the menu
+    expect(find.text('Update value'), findsOneWidget); // closed, but still usable
 
     await tester.tap(find.text('Accounts'));
     await settleWithDb(tester);

@@ -232,9 +232,8 @@ class InvestmentCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: account.archived
-                        ? Text('Closed', style: t.textTheme.labelLarge)
-                        : InvestmentActions(account: account, balance: balance),
+                    // Closed ones can still be topped up, withdrawn from or updated.
+                    child: InvestmentActions(account: account, balance: balance),
                   ),
                   InvestmentMenu(account: account, leaveOnDelete: true),
                 ],

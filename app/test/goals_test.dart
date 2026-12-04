@@ -6,7 +6,7 @@ final now = DateTime(2026, 12, 4);
 
 Account goal({int? target, DateTime? due}) => Account(
     id: 'g', name: 'Rent 2027', kind: AccountKind.savings, openingBalance: 0, openingAt: now, colorValue: 0,
-    archived: false, sortOrder: 0, createdAt: now, updatedAt: now, goalTarget: target, goalDueAt: due);
+    archived: false, countInTotal: true, sortOrder: 0, createdAt: now, updatedAt: now, goalTarget: target, goalDueAt: due);
 
 Cycle cycle(DateTime start, DateTime? end) =>
     Cycle(id: '$start', startAt: start, endAt: end, createdAt: start, updatedAt: start);

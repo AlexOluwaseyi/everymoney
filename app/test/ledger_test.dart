@@ -13,7 +13,7 @@ Account acct(String id, {int opening = 0, DateTime? openedAt, AccountKind kind =
     openingBalance: opening,
     openingAt: openedAt ?? t0,
     colorValue: 0,
-    archived: false,
+    archived: false, countInTotal: true,
     sortOrder: 0,
     createdAt: t0,
     updatedAt: t0);

@@ -164,6 +164,13 @@ class _BooksCardState extends ConsumerState<BooksCard> {
                     ),
                   if (ledger.topUps != 0)
                     line('+ Put into investments from outside', ledger.topUps, color: money.income),
+                  if (ledger.movedNet != 0)
+                    line(
+                      '± Moved to/from accounts not in the total',
+                      ledger.movedNet,
+                      signed: true,
+                      color: ledger.movedNet < 0 ? money.expense : money.income,
+                    ),
                   if (ledger.withdrawals != 0)
                     line('− Taken out of investments to outside', -ledger.withdrawals, color: money.expense),
                   const Divider(height: 12),

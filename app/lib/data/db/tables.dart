@@ -107,6 +107,12 @@ class Accounts extends Table with SyncColumns {
   /// Investments only: what it is (stocks, T-bills, crypto…). The platform
   /// it's held on is [institution].
   TextColumn get investmentType => text().nullable()();
+
+  /// Off for accounts you record but don't count as your money (an
+  /// investment, a savings pot you leave alone): they stay out of the total,
+  /// the books, and Records/Analysis unless money moves to or from an
+  /// account that counts.
+  BoolColumn get countInTotal => boolean().withDefault(const Constant(true))();
 }
 
 class Categories extends Table with SyncColumns {

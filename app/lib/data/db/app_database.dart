@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// History: 1 = first release. 2 = budgets. 3 = savings goals on accounts.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +59,9 @@ class AppDatabase extends _$AppDatabase {
           },
           from3To4: (m, schema) async {
             await m.addColumn(schema.accounts, schema.accounts.investmentType);
+          },
+          from4To5: (m, schema) async {
+            await m.addColumn(schema.accounts, schema.accounts.countInTotal);
           },
         ),
         beforeOpen: (details) async {
