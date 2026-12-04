@@ -1,0 +1,74 @@
+import 'package:drift/native.dart';
+import 'package:everyday_mo/data/analysis.dart';
+import 'package:everyday_mo/data/db/app_database.dart';
+import 'package:everyday_mo/data/investments.dart';
+import 'package:everyday_mo/data/ledger.dart';
+import 'package:everyday_mo/data/models.dart';
+import 'package:everyday_mo/data/repositories/account_repository.dart';
+import 'package:everyday_mo/data/repositories/books_repository.dart';
+import 'package:everyday_mo/data/repositories/cycle_repository.dart';
+import 'package:everyday_mo/data/repositories/entry_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late AppDatabase db;
+  late Account access, bamboo;
+  final now = DateTime(2026, 12, 4, 10);
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    final accounts = AccountRepository(db);
+    access = await accounts.create(
+        name: 'Access', kind: AccountKind.bank, openingBalance: 100000000, openingAt: DateTime(2026, 10), colorValue: 0);
+    bamboo = await accounts.create(
+        name: 'Bamboo', kind: AccountKind.investment, openingBalance: 20000000, openingAt: DateTime(2026, 10), colorValue: 0);
+    await EntryRepository(db).save(EntryDraft(
+        kind: EntryKind.transfer, amount: 30000000, accountId: access.id, toAccountId: bamboo.id,
+        occurredAt: DateTime(2026, 11, 1)));
+  });
+  tearDown(() => db.close());
+
+  Future<int> balance(String name) async =>
+      (await AccountRepository(db).watchWithBalances().first).firstWhere((a) => a.account.name == name).balance;
+  Future<InvestmentSummary> summary() async => investmentSummary(
+      bamboo, await balance('Bamboo'), await db.select(db.entries).get());
+
+  test('updating the value records a gain; put-in stays what you moved in', () async {
+    final diff = await InvestmentRepository(db).updateValue(bamboo.id, 56500000, at: now);
+    expect(diff, 6500000);
+    expect(await balance('Bamboo'), 56500000);
+    final s = await summary();
+    expect((s.putIn, s.value, s.gain), (50000000, 56500000, 6500000));
+    expect(s.rate, closeTo(.13, .0001));
+  });
+
+  test('a fall records a loss; the same value again records nothing', () async {
+    await InvestmentRepository(db).updateValue(bamboo.id, 45000000, at: now);
+    expect((await db.select(db.entries).get()).where((e) => e.kind == EntryKind.loss).single.amount, 5000000);
+    expect(await InvestmentRepository(db).updateValue(bamboo.id, 45000000, at: now.add(const Duration(hours: 1))), 0);
+    expect((await summary()).gain, -5000000);
+  });
+
+  test('value changes are in the books but not in the gaining/losing verdict', () async {
+    await InvestmentRepository(db).updateValue(bamboo.id, 56500000, at: now);
+    final ledger = computeLedger(
+        accounts: await db.select(db.accounts).get(), entries: await db.select(db.entries).get(), start: DateTime(2026, 12));
+    expect(ledger.gains, 6500000);
+    expect(ledger.cf, ledger.cfFromFlows);
+
+    final views = await EntryRepository(db).watch(from: DateTime(2026, 12)).first;
+    final v = verdictOf(views);
+    expect(v.net, 0);
+    expect(v.investmentChange, 6500000);
+  });
+
+  test('a value update inside a balanced cycle is refused', () async {
+    final cycles = CycleRepository(db);
+    await cycles.startNew(DateTime(2026, 11, 1));
+    await cycles.startNew(DateTime(2026, 12, 1));
+    final closed = (await cycles.watchAll().first).first;
+    await BooksRepository(db).balanceBooks(cycle: closed, actual: {});
+    expect(() => InvestmentRepository(db).updateValue(bamboo.id, 1, at: DateTime(2026, 11, 15)),
+        throwsA(isA<CycleLockedException>()));
+  });
+}
