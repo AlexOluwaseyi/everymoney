@@ -286,7 +286,7 @@ class _LimitDialogState extends State<_LimitDialog> {
         onSubmitted: (_) => _save(),
         decoration: InputDecoration(
           labelText: 'Limit for this period',
-          prefixText: '₦ ',
+          prefixText: Money.prefix,
           errorText: _error,
           border: const OutlineInputBorder(),
         ),

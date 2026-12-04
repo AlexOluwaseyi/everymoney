@@ -13,6 +13,7 @@ import '../features/data/data_screen.dart';
 import '../features/data/import_screen.dart';
 import '../features/goals/goals_screen.dart';
 import '../features/plan/plan_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/entries/entry_editor_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/records/records_screen.dart';
@@ -51,6 +52,7 @@ final appRouter = GoRouter(
             GoRoute(path: 'cycles', builder: (_, _) => const CyclesScreen()),
             GoRoute(path: 'categories', builder: (_, _) => const CategoriesScreen()),
             GoRoute(path: 'goals', builder: (_, _) => const GoalsScreen()),
+            GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
             GoRoute(
               path: 'data',
               builder: (_, _) => const DataScreen(),

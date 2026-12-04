@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
 import '../models.dart';
+import 'books_repository.dart';
 
 class AccountRepository {
   AccountRepository(this._db);
@@ -70,9 +71,24 @@ class AccountRepository {
         ));
   }
 
-  Future<void> update(String id, AccountsCompanion changes) =>
-      (_db.update(_db.accounts)..where((a) => a.id.equals(id)))
-          .write(changes.copyWith(updatedAt: Value(DateTime.now())));
+  Future<void> update(String id, AccountsCompanion changes) async {
+    // An account's starting balance and "as of" time feed into its balance
+    // at every moment, so changing either would rewrite balanced books.
+    final touchesBalance = changes.openingBalance.present || changes.openingAt.present || changes.deletedAt.present;
+    if (touchesBalance) {
+      final old = await getById(id);
+      final changed = old != null &&
+          ((changes.openingBalance.present && changes.openingBalance.value != old.openingBalance) ||
+              (changes.openingAt.present && changes.openingAt.value != old.openingAt) ||
+              (changes.deletedAt.present && old.openingBalance != 0));
+      if (changed) {
+        final locked = await BooksRepository.lockedCycles(_db);
+        if (locked.isNotEmpty) throw BooksLockedException(locked);
+      }
+    }
+    await (_db.update(_db.accounts)..where((a) => a.id.equals(id)))
+        .write(changes.copyWith(updatedAt: Value(DateTime.now())));
+  }
 
   Future<void> setArchived(String id, bool archived) =>
       update(id, AccountsCompanion(archived: Value(archived)));

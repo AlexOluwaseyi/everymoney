@@ -196,7 +196,7 @@ class _AccountCheck extends StatelessWidget {
                         ? 'Amount really owed to you'
                         : 'Real balance',
                 hintText: (isDebt ? -row.cf : row.cf).abs() == 0 ? '0' : Money.format(isDebt ? -row.cf : row.cf),
-                prefixText: '₦ ',
+                prefixText: Money.prefix,
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),

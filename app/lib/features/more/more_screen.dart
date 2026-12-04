@@ -40,8 +40,16 @@ class MoreScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.sell_outlined),
             title: const Text('Categories'),
+            subtitle: const Text('Add, rename, recolour or archive'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/more/categories'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('Settings'),
+            subtitle: const Text('Theme and currency'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/settings'),
           ),
           ListTile(
             leading: const Icon(Icons.backup_outlined),

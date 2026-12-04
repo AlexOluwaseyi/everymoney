@@ -132,7 +132,7 @@ class _UpdateValueDialogState extends ConsumerState<_UpdateValueDialog> {
           decoration: InputDecoration(
             labelText: 'What it’s worth today',
             helperText: 'Records say ${Money.format(widget.current)}',
-            prefixText: '₦ ',
+            prefixText: Money.prefix,
             errorText: _error,
             border: const OutlineInputBorder(),
           ),

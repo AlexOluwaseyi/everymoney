@@ -10,6 +10,8 @@ import '../../data/providers.dart';
 import '../cycles/cycle_button.dart';
 import '../entries/entry_list.dart';
 import '../entries/new_entry.dart';
+import '../../data/repositories/books_repository.dart';
+import '../books/unlock.dart';
 import 'account_form.dart';
 import 'account_style.dart';
 
@@ -215,7 +217,12 @@ class _AccountCard extends ConsumerWidget {
           );
           if (archive == true) await repo.setArchived(a.id, true);
         } else {
-          await repo.delete(a.id);
+          try {
+            await repo.delete(a.id);
+          } on BooksLockedException catch (e) {
+            if (!context.mounted || !await offerUnlockAll(context, ref.read(booksRepositoryProvider), e)) return;
+            await repo.delete(a.id);
+          }
           messenger.showSnackBar(SnackBar(
             content: Text('Deleted ${a.name}'),
             persist: false,

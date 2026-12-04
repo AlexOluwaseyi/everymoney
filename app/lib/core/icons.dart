@@ -27,6 +27,19 @@ const Map<String, IconData> categoryIcons = {
   'bank_charges': Icons.account_balance_outlined,
   'loan_interest': Icons.percent,
   'misc': Icons.more_horiz,
+  // more choices for your own categories
+  'car': Icons.directions_car_outlined,
+  'baby': Icons.child_friendly_outlined,
+  'beauty': Icons.spa_outlined,
+  'electronics': Icons.devices_outlined,
+  'insurance': Icons.health_and_safety_outlined,
+  'pets': Icons.pets_outlined,
+  'travel': Icons.flight_outlined,
+  'fitness': Icons.fitness_center_outlined,
+  'phone': Icons.smartphone_outlined,
+  'gift_out': Icons.redeem_outlined,
+  'tools': Icons.handyman_outlined,
+  'coffee': Icons.local_cafe_outlined,
 };
 
 IconData iconFor(String key) => categoryIcons[key] ?? Icons.label_outline;

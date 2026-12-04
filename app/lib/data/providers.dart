@@ -42,6 +42,11 @@ final categoriesProvider = StreamProvider.family<List<Category>, CategoryKind?>(
   (ref, kind) => ref.watch(categoryRepositoryProvider).watchAll(kind: kind),
 );
 
+/// Every category including archived ones, for the Categories page.
+final allCategoriesProvider = StreamProvider<List<Category>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchAll(includeArchived: true),
+);
+
 final accountsProvider = StreamProvider<List<AccountWithBalance>>(
   (ref) => ref.watch(accountRepositoryProvider).watchWithBalances(),
 );

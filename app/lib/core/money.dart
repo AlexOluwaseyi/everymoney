@@ -9,12 +9,29 @@ abstract final class Money {
     'GHS': 'GH₵', 'KES': 'KSh', 'ZAR': 'R', 'CAD': r'CA$',
   };
 
+  /// Currencies offered in Settings, with names.
+  static const currencies = {
+    'NGN': 'Nigerian naira', 'USD': 'US dollar', 'GBP': 'British pound', 'EUR': 'Euro',
+    'GHS': 'Ghanaian cedi', 'KES': 'Kenyan shilling', 'ZAR': 'South African rand', 'CAD': 'Canadian dollar',
+  };
+
+  /// The app's currency, set from Settings when the app starts and whenever
+  /// it changes (see main.dart). It only changes the symbol shown: amounts
+  /// are never converted.
+  static String currency = 'NGN';
+
+  static String get symbol => _symbols[currency] ?? '$currency ';
+
+  /// For text fields: "₦ " before what you type.
+  static String get prefix => symbol.endsWith(' ') ? symbol : '$symbol ';
+
   /// 1310000 → "₦13,100.00". With [signed], positives get a "+".
   /// Negatives use a real minus sign (−), which reads better than a hyphen.
-  static String format(int minor, {String currency = 'NGN', bool signed = false}) {
+  static String format(int minor, {String? currency, bool signed = false}) {
+    final code = currency ?? Money.currency;
     final f = NumberFormat.currency(
       locale: 'en',
-      symbol: _symbols[currency] ?? '$currency ',
+      symbol: _symbols[code] ?? '$code ',
       decimalDigits: 2,
     );
     final body = f.format(minor.abs() / 100);
@@ -24,8 +41,9 @@ abstract final class Money {
   }
 
   /// Compact form for chart axes: 65000000 → "₦650k", 120000000 → "₦1.2M".
-  static String short(int minor, {String currency = 'NGN'}) {
-    final sym = _symbols[currency] ?? '$currency ';
+  static String short(int minor, {String? currency}) {
+    final code = currency ?? Money.currency;
+    final sym = _symbols[code] ?? '$code ';
     final v = minor.abs() / 100;
     final String body;
     if (v >= 1e9) {

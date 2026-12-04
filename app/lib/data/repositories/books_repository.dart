@@ -15,6 +15,15 @@ class CycleLockedException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when a change (like an account's starting balance) would alter
+/// every balanced cycle's numbers. The UI offers to unlock them all.
+class BooksLockedException implements Exception {
+  BooksLockedException(this.cycles);
+  final List<Cycle> cycles;
+  @override
+  String toString() => '${cycles.length} balanced cycle(s) would change';
+}
+
 class BooksResult {
   const BooksResult({required this.adjustments, required this.locked});
   final int adjustments;
@@ -67,6 +76,16 @@ class BooksRepository {
         }
         return BooksResult(adjustments: n, locked: lock);
       });
+
+  /// Every cycle whose books are balanced.
+  static Future<List<Cycle>> lockedCycles(AppDatabase db) =>
+      (db.select(db.cycles)..where((c) => c.deletedAt.isNull() & c.reconciledAt.isNotNull())).get();
+
+  Future<void> unlockAll(Iterable<String> ids) async {
+    for (final id in ids) {
+      await unlock(id);
+    }
+  }
 
   Future<void> unlock(String cycleId) => (_db.update(_db.cycles)..where((c) => c.id.equals(cycleId)))
       .write(CyclesCompanion(reconciledAt: const Value(null), updatedAt: Value(DateTime.now())));

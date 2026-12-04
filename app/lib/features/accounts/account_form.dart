@@ -7,12 +7,16 @@ import '../../core/institutions.dart';
 import '../../core/money.dart';
 import '../../data/db/app_database.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/books_repository.dart';
+import '../books/unlock.dart';
 import 'account_style.dart';
 
 /// Opens the add/edit account form as a bottom sheet.
-Future<void> showAccountForm(BuildContext context, {Account? existing}) => showModalBottomSheet<void>(
+Future<void> showAccountForm(BuildContext context, {Account? existing}) =>
+    showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true, // lets the sheet grow and move up with the keyboard
+      isScrollControlled:
+          true, // lets the sheet grow and move up with the keyboard
       showDragHandle: true,
       builder: (_) => AccountForm(existing: existing),
     );
@@ -51,12 +55,20 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final opening = a?.openingBalance ?? 0;
     // Debts are stored negative (you owe it) but typed as a positive amount.
     final shown = _kind.isDebt ? -opening : opening;
-    _balance = TextEditingController(text: a == null ? '' : (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2));
+    _balance = TextEditingController(
+      text: a == null
+          ? ''
+          : (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2),
+    );
     _asOf = a?.openingAt;
     final g = a?.goalTarget;
-    _goal = TextEditingController(text: g == null ? '' : (g / 100).toStringAsFixed(g % 100 == 0 ? 0 : 2));
+    _goal = TextEditingController(
+      text: g == null ? '' : (g / 100).toStringAsFixed(g % 100 == 0 ? 0 : 2),
+    );
     _goalDue = a?.goalDueAt;
-    _color = a?.colorValue ?? accountColors[DateTime.now().millisecond % accountColors.length];
+    _color =
+        a?.colorValue ??
+        accountColors[DateTime.now().millisecond % accountColors.length];
   }
 
   @override
@@ -87,28 +99,36 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       _ => typed,
     };
     // Only savings and investment accounts carry a goal.
-    final canHaveGoal = _kind == AccountKind.savings || _kind == AccountKind.investment;
+    final canHaveGoal =
+        _kind == AccountKind.savings || _kind == AccountKind.investment;
     final goal = canHaveGoal ? Money.parse(_goal.text) : null;
     final goalTarget = goal != null && goal > 0 ? goal : null;
     final goalDue = goalTarget == null ? null : _goalDue;
     final repo = ref.read(accountRepositoryProvider);
     final name = _name.text.trim();
-    final inst = (_institution?.trim().isEmpty ?? true) ? null : _institution!.trim();
+    final inst = (_institution?.trim().isEmpty ?? true)
+        ? null
+        : _institution!.trim();
 
     if (_isEdit) {
-      await repo.update(
-        widget.existing!.id,
-        AccountsCompanion(
-          name: Value(name),
-          kind: Value(_kind),
-          institution: Value(inst),
-          openingBalance: Value(opening),
-          openingAt: Value(_asOf ?? widget.existing!.openingAt),
-          colorValue: Value(_color),
-          goalTarget: Value(goalTarget),
-          goalDueAt: Value(goalDue),
-        ),
+      final changes = AccountsCompanion(
+        name: Value(name),
+        kind: Value(_kind),
+        institution: Value(inst),
+        openingBalance: Value(opening),
+        openingAt: Value(_asOf ?? widget.existing!.openingAt),
+        colorValue: Value(_color),
+        goalTarget: Value(goalTarget),
+        goalDueAt: Value(goalDue),
       );
+      try {
+        await repo.update(widget.existing!.id, changes);
+      } on BooksLockedException catch (e) {
+        final books = ref.read(booksRepositoryProvider);
+        final ok = mounted && await offerUnlockAll(context, books, e);
+        if (!ok) return;
+        await repo.update(widget.existing!.id, changes);
+      }
     } else {
       await repo.create(
         name: name,
@@ -138,38 +158,50 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(_isEdit ? 'Edit account' : 'Add an account', style: t.textTheme.titleLarge),
+              Text(
+                _isEdit ? 'Edit account' : 'Add an account',
+                style: t.textTheme.titleLarge,
+              ),
               const SizedBox(height: 16),
               Autocomplete<String>(
                 initialValue: TextEditingValue(text: _institution ?? ''),
                 optionsBuilder: (v) {
                   final q = v.text.toLowerCase();
                   if (q.isEmpty) return const Iterable.empty();
-                  return institutions.keys.where((n) => n.toLowerCase().contains(q));
+                  return institutions.keys.where(
+                    (n) => n.toLowerCase().contains(q),
+                  );
                 },
                 onSelected: (n) => setState(() {
                   _institution = n;
                   _kind = institutions[n] ?? _kind;
                   if (_name.text.trim().isEmpty) _name.text = n;
                 }),
-                fieldViewBuilder: (context, controller, focus, onSubmit) => TextField(
-                  controller: controller,
-                  focusNode: focus,
-                  onChanged: (v) => _institution = v,
-                  decoration: const InputDecoration(
-                    labelText: 'Bank or app (optional)',
-                    hintText: 'e.g. Access Bank, OPay, PiggyVest',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
+                fieldViewBuilder: (context, controller, focus, onSubmit) =>
+                    TextField(
+                      controller: controller,
+                      focusNode: focus,
+                      onChanged: (v) => _institution = v,
+                      decoration: const InputDecoration(
+                        labelText: 'Bank or app (optional)',
+                        hintText: 'e.g. Access Bank, OPay, PiggyVest',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _name,
                 maxLength: 60,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Account name', hintText: 'e.g. Access Salary', border: OutlineInputBorder()),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Give the account a name' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Account name',
+                  hintText: 'e.g. Access Salary',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Give the account a name'
+                    : null,
               ),
               const SizedBox(height: 4),
               Text('Type', style: t.textTheme.labelLarge),
@@ -190,7 +222,10 @@ class _AccountFormState extends ConsumerState<AccountForm> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _balance,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
                 decoration: InputDecoration(
                   labelText: switch (_kind) {
                     AccountKind.debt => 'Amount you owe',
@@ -198,59 +233,87 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     _ => 'Current balance',
                   },
                   hintText: '0',
-                  prefixText: '₦ ',
+                  prefixText: Money.prefix,
                   helperText: _kind.moneyHint,
                   helperMaxLines: 3,
                   border: const OutlineInputBorder(),
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty || Money.parse(v) != null) ? null : 'Enter a number',
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty || Money.parse(v) != null)
+                    ? null
+                    : 'Enter a number',
               ),
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_outlined),
-                title: Text(_asOf == null ? 'Balance as of right now' : 'Balance at the start of ${fmtDate(_asOf!)}'),
-                subtitle: const Text('Entries from this point on are added to it'),
-                trailing: TextButton(onPressed: _pickAsOf, child: const Text('Change')),
+                title: Text(
+                  _asOf == null
+                      ? 'Balance as of right now'
+                      : 'Balance at the start of ${fmtDate(_asOf!)}',
+                ),
+                subtitle: const Text(
+                  'Entries from this point on are added to it',
+                ),
+                trailing: TextButton(
+                  onPressed: _pickAsOf,
+                  child: const Text('Change'),
+                ),
               ),
-              if (_kind == AccountKind.savings || _kind == AccountKind.investment) ...[
+              if (_kind == AccountKind.savings ||
+                  _kind == AccountKind.investment) ...[
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _goal,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  // Not const: the prefix follows the currency setting.
+                  decoration: InputDecoration(
                     labelText: 'Saving towards a goal? (optional)',
                     hintText: 'e.g. 1,800,000 for next year’s rent',
-                    prefixText: '₦ ',
-                    border: OutlineInputBorder(),
+                    prefixText: Money.prefix,
+                    border: const OutlineInputBorder(),
                   ),
-                  validator: (v) => (v == null || v.trim().isEmpty || Money.parse(v) != null) ? null : 'Enter a number',
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty || Money.parse(v) != null)
+                      ? null
+                      : 'Enter a number',
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.flag_outlined),
-                  title: Text(_goalDue == null ? 'No target date' : 'Reach it by ${fmtDate(_goalDue!)}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (_goalDue != null)
-                      IconButton(
-                        tooltip: 'Clear date',
-                        onPressed: () => setState(() => _goalDue = null),
-                        icon: const Icon(Icons.close),
+                  title: Text(
+                    _goalDue == null
+                        ? 'No target date'
+                        : 'Reach it by ${fmtDate(_goalDue!)}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_goalDue != null)
+                        IconButton(
+                          tooltip: 'Clear date',
+                          onPressed: () => setState(() => _goalDue = null),
+                          icon: const Icon(Icons.close),
+                        ),
+                      TextButton(
+                        onPressed: () async {
+                          final d = await showDatePicker(
+                            context: context,
+                            initialDate:
+                                _goalDue ??
+                                DateTime.now().add(const Duration(days: 180)),
+                            firstDate: DateTime.now(),
+                            lastDate: DateTime(2100),
+                            helpText: 'Reach the goal by',
+                          );
+                          if (d != null) setState(() => _goalDue = d);
+                        },
+                        child: Text(_goalDue == null ? 'Set date' : 'Change'),
                       ),
-                    TextButton(
-                      onPressed: () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: _goalDue ?? DateTime.now().add(const Duration(days: 180)),
-                          firstDate: DateTime.now(),
-                          lastDate: DateTime(2100),
-                          helpText: 'Reach the goal by',
-                        );
-                        if (d != null) setState(() => _goalDue = d);
-                      },
-                      child: Text(_goalDue == null ? 'Set date' : 'Change'),
-                    ),
-                  ]),
+                    ],
+                  ),
                 ),
               ],
               const SizedBox(height: 8),
@@ -269,14 +332,23 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                         child: CircleAvatar(
                           radius: 16,
                           backgroundColor: Color(c),
-                          child: _color == c ? const Icon(Icons.check, size: 18, color: Colors.white) : null,
+                          child: _color == c
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 18,
+                                  color: Colors.white,
+                                )
+                              : null,
                         ),
                       ),
                     ),
                 ],
               ),
               const SizedBox(height: 20),
-              FilledButton(onPressed: _save, child: Text(_isEdit ? 'Save changes' : 'Add account')),
+              FilledButton(
+                onPressed: _save,
+                child: Text(_isEdit ? 'Save changes' : 'Add account'),
+              ),
             ],
           ),
         ),

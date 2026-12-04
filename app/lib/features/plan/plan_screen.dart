@@ -237,9 +237,9 @@ class _AssumptionState extends ConsumerState<_Assumption> {
           decoration: InputDecoration(
             labelText: widget.label,
             // The field already shows "₦ " in front, so no symbol here.
-            hintText: '${Money.format(widget.auto).replaceFirst('₦', '')} (automatic)',
+            hintText: '${Money.format(widget.auto).replaceFirst(Money.symbol, '')} (automatic)',
             floatingLabelBehavior: FloatingLabelBehavior.always,
-            prefixText: '₦ ',
+            prefixText: Money.prefix,
             border: const OutlineInputBorder(),
             isDense: true,
           ),
