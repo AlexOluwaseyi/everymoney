@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/money.dart';
@@ -10,6 +11,10 @@ import 'core/theme.dart';
 import 'data/providers.dart';
 
 void main() {
+  // Web addresses like /everymoney/records instead of /everymoney/#/records.
+  // (Does nothing on phones.) Hosting must then send unknown paths to the
+  // app: the GitHub Pages deploy copies index.html to 404.html for that.
+  usePathUrlStrategy();
   final binding = WidgetsFlutterBinding.ensureInitialized();
   // Keep the loading screen up until the database has answered (see
   // EverydayMoApp), instead of showing a spinner on every tab. On the web the

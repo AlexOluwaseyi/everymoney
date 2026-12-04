@@ -28,6 +28,9 @@ import 'widgets/app_shell.dart';
 /// Routes outside the shell (like /entry) open full-screen, over the tabs.
 final appRouter = GoRouter(
   initialLocation: '/records',
+  // An address that isn't a page (a typo, an old bookmark) opens Records.
+  redirect: (_, state) => state.uri.path == '/' || state.uri.path.isEmpty ? '/records' : null,
+  onException: (_, _, router) => router.go('/records'),
   routes: [
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => AppShell(shell: shell),
