@@ -179,6 +179,13 @@
     <div class="bar" aria-hidden="true"></div>
     <p class="hint">The first visit takes a little longer while the app downloads. Next time it opens straight away.</p>
   </div>
+  <script id="hash-links-script">
+    // Old links had a "#" (/everymoney/#/records). Turn them into the plain
+    // address (/everymoney/records) before the app reads it.
+    if (location.hash.indexOf("#/") === 0) {
+      history.replaceState(null, "", new URL(location.hash.slice(2), document.baseURI).href);
+    }
+  </script>
   <script id="app-loading-script">
     (function () {
       var loading = document.getElementById("app-loading");

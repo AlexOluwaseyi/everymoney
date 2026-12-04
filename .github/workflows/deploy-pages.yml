@@ -37,6 +37,10 @@ jobs:
       - run: flutter pub get
       # The site lives under /<repo>/, so links and files must start there.
       - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      # Addresses are plain paths (/everymoney/accounts). Pages has no file
+      # there, so it serves 404.html: make that the app, which then opens
+      # the right page. (Refreshing and shared links work this way.)
+      - run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: app/build/web

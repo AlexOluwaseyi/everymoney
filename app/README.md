@@ -112,6 +112,10 @@ Upload `build/web/` to any static host.
   for that, because those headers block files from other sites.
 - **GitHub Pages** can't set headers; the app still works (it uses IndexedDB).
   If the site lives under a path, add `--base-href /repo-name/`.
+- Addresses are plain paths (`/accounts`, no `#`), so the host must send
+  unknown paths to the app. GitHub Pages: copy `index.html` to `404.html`
+  (the deploy workflow does). Netlify or Cloudflare Pages: a `_redirects`
+  file with `/* /index.html 200`.
 - Each browser keeps its own data. Remind people to save a backup.
 
 ## Icons and launch screen
