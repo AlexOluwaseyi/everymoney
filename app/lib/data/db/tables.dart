@@ -116,3 +116,18 @@ class Prefs extends Table {
   @override
   Set<Column<Object>> get primaryKey => {key};
 }
+
+/// A spending limit for one expense category in one period.
+///
+/// [periodKey] says which period: `cycle:<cycle id>` for a pay cycle, or
+/// `month:2026-12` while no cycles exist. Limits are per period (not one
+/// standing limit), so changing this cycle's budget never rewrites how past
+/// cycles did; "Copy from last cycle" makes setting them up a single tap.
+@TableIndex(name: 'budgets_period', columns: {#periodKey})
+class Budgets extends Table with SyncColumns {
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get periodKey => text()();
+
+  // ignore: recursive_getters (drift's documented way to write a CHECK)
+  IntColumn get limitAmount => integer().check(limitAmount.isBiggerOrEqualValue(0))();
+}

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'app_database.steps.dart';
 import 'default_categories.dart';
 import 'tables.dart';
 
@@ -11,7 +12,7 @@ export 'tables.dart';
 // typed queries into this file.
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Accounts, Categories, Cycles, Entries, Prefs])
+@DriftDatabase(tables: [Accounts, Categories, Cycles, Entries, Prefs, Budgets])
 class AppDatabase extends _$AppDatabase {
   /// Takes any executor, so tests can pass an in-memory database.
   AppDatabase(super.e);
@@ -29,9 +30,12 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
 
-  /// Bump this whenever the tables change, and add a step to [migration].
+  /// Bump this whenever the tables change, then run
+  /// `dart run drift_dev make-migrations` and add a step to [migration].
+  ///
+  /// History: 1 = first release. 2 = budgets.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -39,6 +43,16 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await _seed();
         },
+        // Upgrades an existing database one version at a time. `stepByStep`
+        // comes from app_database.steps.dart, generated from the saved
+        // schemas in drift_schemas/; each step sees the schema exactly as it
+        // was at that version, so old steps keep working as tables change.
+        onUpgrade: stepByStep(
+          from1To2: (m, schema) async {
+            await m.createTable(schema.budgets);
+            await m.createIndex(schema.budgetsPeriod);
+          },
+        ),
         beforeOpen: (details) async {
           // SQLite ignores foreign keys unless this is switched on.
           await customStatement('PRAGMA foreign_keys = ON');
