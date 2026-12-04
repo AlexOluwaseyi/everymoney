@@ -109,4 +109,25 @@ void main() {
     await tester.scrollUntilVisible(find.text('TOTAL BUDGET'), -300, scrollable: find.byType(Scrollable).first);
     expect(find.text('₦215,000.00'), findsOneWidget); // total budget 20k + 150k + 45k
   });
+
+  testWidgets('after a gap, Copy limits offers the last cycle, not the gap', (tester) async {
+    late String lastLabelStart;
+    await pumpApp(tester, seed: (db) async {
+      final cycles = CycleRepository(db);
+      final food = (await (db.select(db.categories)..where((c) => c.name.equals('Food & groceries'))).getSingle()).id;
+      final last = await cycles.startNew(now.subtract(const Duration(days: 35)));
+      await cycles.endCurrent(now.subtract(const Duration(days: 10))); // a gap follows
+      await cycles.startNew(now.subtract(const Duration(days: 5)));
+      await BudgetRepository(db).setLimit(categoryId: food, periodKey: 'cycle:$last', limit: 2000000);
+      lastLabelStart = (await cycles.watchAll().first).first.startAt.day.toString();
+    });
+    await tester.tap(find.text('Budgets'));
+    await settleWithDb(tester);
+    expect(find.textContaining('Copy 1 limit from'), findsOneWidget);
+    expect(find.textContaining('Between cycles'), findsNothing);
+    expect(find.textContaining(lastLabelStart), findsWidgets);
+    await tester.tap(find.textContaining('Copy 1 limit from'));
+    await settleWithDb(tester);
+    expect(find.text('₦0.00 of ₦20,000.00'), findsOneWidget);
+  });
 }

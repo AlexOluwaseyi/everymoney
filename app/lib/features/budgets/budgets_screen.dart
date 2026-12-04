@@ -23,7 +23,8 @@ class BudgetsScreen extends ConsumerWidget {
 
     final key = budgetKeyOf(nav.current);
     final budgets = ref.watch(budgetsProvider(key)).value ?? const <Budget>[];
-    final prevKey = nav.previous == null ? null : budgetKeyOf(nav.previous!);
+    final source = nav.budgetSource;
+    final prevKey = source == null ? null : budgetKeyOf(source);
     final prevBudgets = prevKey == null ? const <Budget>[] : ref.watch(budgetsProvider(prevKey)).value ?? const <Budget>[];
     final entries = ref.watch(periodEntriesProvider(nav.current.period)).value ?? const [];
     final spentBy = {for (final r in rankCategories(entries, EntryKind.expense)) r.category?.id: r.amount};
@@ -70,7 +71,7 @@ class BudgetsScreen extends ConsumerWidget {
                         onPressed: () => ref.read(budgetRepositoryProvider).copy(from: prevKey!, to: key),
                         icon: const Icon(Icons.content_copy, size: 18),
                         label: Text('Copy ${prevBudgets.length} limit${prevBudgets.length == 1 ? '' : 's'} '
-                            'from ${nav.previous!.label}'),
+                            'from ${source!.label}'),
                       ),
                     ],
                   ],

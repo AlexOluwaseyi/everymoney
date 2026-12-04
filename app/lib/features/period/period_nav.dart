@@ -42,6 +42,7 @@ class PeriodNav {
     required this.usingCycles,
     required this.recent,
     this.previous,
+    this.budgetSource,
     this.onPrevious,
     this.onNext,
     required this.selectRecent,
@@ -49,6 +50,11 @@ class PeriodNav {
 
   final PeriodInfo current;
   final PeriodInfo? previous;
+
+  /// Where "Copy limits" copies from: the previous month, or the nearest
+  /// earlier *cycle*. Gaps and "before your first cycle" are skipped; they
+  /// almost never have budgets of their own.
+  final PeriodInfo? budgetSource;
   final bool usingCycles;
 
   /// Up to six periods ending with [current], oldest first (for trends).
@@ -77,6 +83,7 @@ final periodNavProvider = Provider<PeriodNav?>((ref) {
       selectRecent: (i) => sel.set(addMonths(month, i - 5)),
       current: _monthInfo(month),
       previous: _monthInfo(addMonths(month, -1)),
+      budgetSource: _monthInfo(addMonths(month, -1)),
       usingCycles: false,
       recent: [for (var i = 5; i >= 0; i--) _monthInfo(addMonths(month, -i))],
       onPrevious: sel.previous,
@@ -93,6 +100,7 @@ final periodNavProvider = Provider<PeriodNav?>((ref) {
     selectRecent: (k) => sel.select(first + k == periods.length - 1 ? null : first + k),
     current: periods[i],
     previous: i > 0 ? periods[i - 1] : null,
+    budgetSource: periods.sublist(0, i).reversed.where((p) => p.cycle != null).firstOrNull,
     usingCycles: true,
     recent: periods.sublist(first, i + 1),
     onPrevious: i > 0 ? () => sel.select(i - 1) : null,
