@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:everyday_mo/core/router.dart';
 import 'package:everyday_mo/data/db/app_database.dart';
+import 'package:everyday_mo/core/reminders.dart';
 import 'package:everyday_mo/data/providers.dart';
+import 'package:everyday_mo/features/reminders/reminders.dart';
 import 'package:everyday_mo/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +30,7 @@ Future<AppDatabase> pumpApp(
   WidgetTester tester, {
   Size size = const Size(400, 860),
   Future<void> Function(AppDatabase db)? seed,
+  FakeReminders? reminders,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -42,7 +45,10 @@ Future<AppDatabase> pumpApp(
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
   if (seed != null) await tester.runAsync(() => seed(db));
   await tester.pumpWidget(ProviderScope(
-    overrides: [databaseProvider.overrideWithValue(db)],
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      reminderServiceProvider.overrideWithValue(reminders ?? FakeReminders()),
+    ],
     child: const EverydayMoApp(),
   ));
   await settleWithDb(tester);
@@ -67,4 +73,49 @@ Future<void> addAccount(WidgetTester tester, String name, String balance) async 
   await tester.pumpAndSettle();
   await tester.tap(save);
   await settleWithDb(tester);
+}
+
+/// Stands in for the phone's notification scheduler. Unsupported (like the
+/// web) unless asked, so other tests don't see the reminder card.
+class FakeReminders implements ReminderService {
+  FakeReminders({this.supported = false, this.allow = true, this.exact = true});
+
+  /// Whether exact timing is allowed.
+  bool exact;
+  int exactAsks = 0;
+
+  @override
+  Future<bool> canBeExact() async => exact;
+
+  @override
+  Future<void> requestExact() async => exactAsks++;
+
+  @override
+  final bool supported;
+
+  /// What the permission prompt answers.
+  final bool allow;
+
+  /// What is scheduled now (null: nothing).
+  List<ReminderTime>? scheduled;
+  int permissionAsks = 0;
+  VoidCallback? tap;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionAsks++;
+    return allow;
+  }
+
+  @override
+  Future<void> schedule(List<ReminderTime> times) async => scheduled = times;
+
+  @override
+  Future<void> cancelAll() async => scheduled = null;
+
+  @override
+  set onTap(VoidCallback? f) => tap = f;
+
+  @override
+  Future<bool> launchedFromReminder() async => false;
 }
