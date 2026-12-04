@@ -71,4 +71,23 @@ void main() {
     expect(() => InvestmentRepository(db).updateValue(bamboo.id, 1, at: DateTime(2026, 11, 15)),
         throwsA(isA<CycleLockedException>()));
   });
+
+  test('value history: top-ups move both lines, value updates only the value', () async {
+    await InvestmentRepository(db).updateValue(bamboo.id, 56500000, at: now);
+    // A withdrawal back to the bank after the update.
+    await EntryRepository(db).save(EntryDraft(
+        kind: EntryKind.transfer, amount: 6500000, accountId: bamboo.id, toAccountId: access.id,
+        occurredAt: now.add(const Duration(days: 1))));
+
+    final h = valueHistory(bamboo, await db.select(db.entries).get());
+    expect([for (final p in h) (p.value, p.putIn)], [
+      (20000000, 20000000), // opening
+      (50000000, 50000000), // top-up of 300,000
+      (56500000, 50000000), // worth more: only the value moves
+      (50000000, 43500000), // took 65,000 out
+    ]);
+    expect(h.last.value, await balance('Bamboo'));
+    final s = await summary();
+    expect((s.putIn, s.value), (h.last.putIn, h.last.value));
+  });
 }

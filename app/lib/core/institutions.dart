@@ -32,6 +32,13 @@ const institutions = <String, AccountKind>{
   'Bamboo': AccountKind.investment, 'Risevest': AccountKind.investment,
   'Trove': AccountKind.investment, 'Chaka': AccountKind.investment,
   'Pension (RSA)': AccountKind.investment,
+  'Stanbic IBTC Asset Management': AccountKind.investment,
+  'ARM Investment': AccountKind.investment, 'Meristem': AccountKind.investment,
+  'United Capital': AccountKind.investment, 'FBNQuest': AccountKind.investment,
+  'Afrinvest': AccountKind.investment,
+  'Chapel Hill Denham': AccountKind.investment,
+  'Vetiva': AccountKind.investment, 'Lotus Capital': AccountKind.investment,
+  'CardinalStone': AccountKind.investment, 'Binance': AccountKind.investment,
   // Lenders
   'Renmoney': AccountKind.debt, 'Branch': AccountKind.debt,
   'Aella': AccountKind.debt, 'QuickCheck': AccountKind.debt,

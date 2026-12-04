@@ -11,19 +11,21 @@ import '../../data/repositories/books_repository.dart';
 import '../books/unlock.dart';
 import 'account_style.dart';
 
-/// Opens the add/edit account form as a bottom sheet.
-Future<void> showAccountForm(BuildContext context, {Account? existing}) =>
+/// Opens the add/edit account form as a bottom sheet. [initialKind] picks
+/// the type for a new account (e.g. investment, from the Investments page).
+Future<void> showAccountForm(BuildContext context, {Account? existing, AccountKind? initialKind}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled:
           true, // lets the sheet grow and move up with the keyboard
       showDragHandle: true,
-      builder: (_) => AccountForm(existing: existing),
+      builder: (_) => AccountForm(existing: existing, initialKind: initialKind),
     );
 
 class AccountForm extends ConsumerStatefulWidget {
-  const AccountForm({super.key, this.existing});
+  const AccountForm({super.key, this.existing, this.initialKind});
   final Account? existing;
+  final AccountKind? initialKind;
 
   @override
   ConsumerState<AccountForm> createState() => _AccountFormState();
@@ -34,6 +36,9 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   late final TextEditingController _name;
   late final TextEditingController _balance;
   late final TextEditingController _goal;
+
+  /// For a new investment: what it's worth now, if not what was put in.
+  final _worth = TextEditingController();
   DateTime? _goalDue;
   String? _institution;
   AccountKind _kind = AccountKind.bank;
@@ -51,7 +56,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final a = widget.existing;
     _name = TextEditingController(text: a?.name ?? '');
     _institution = a?.institution;
-    _kind = a?.kind ?? AccountKind.bank;
+    _kind = a?.kind ?? widget.initialKind ?? AccountKind.bank;
     final opening = a?.openingBalance ?? 0;
     // Debts are stored negative (you owe it) but typed as a positive amount.
     final shown = _kind.isDebt ? -opening : opening;
@@ -76,6 +81,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     _name.dispose();
     _balance.dispose();
     _goal.dispose();
+    _worth.dispose();
     super.dispose();
   }
 
@@ -130,7 +136,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         await repo.update(widget.existing!.id, changes);
       }
     } else {
-      await repo.create(
+      final created = await repo.create(
         name: name,
         kind: _kind,
         institution: inst,
@@ -140,6 +146,19 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         goalTarget: goalTarget,
         goalDueAt: goalDue,
       );
+      // Worth more (or less) than was put in: the difference is a gain or
+      // loss from day one, so "put in" stays what you actually paid.
+      final worth = _kind == AccountKind.investment ? Money.parse(_worth.text) : null;
+      if (worth != null && worth >= 0 && worth != opening) {
+        final inv = ref.read(investmentRepositoryProvider);
+        try {
+          await inv.updateValue(created.id, worth);
+        } on CycleLockedException catch (e) {
+          if (mounted && await offerUnlock(context, ref.read(booksRepositoryProvider), e)) {
+            await inv.updateValue(created.id, worth);
+          }
+        }
+      }
     }
     if (mounted) Navigator.pop(context);
   }
@@ -182,10 +201,12 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                       controller: controller,
                       focusNode: focus,
                       onChanged: (v) => _institution = v,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Bank or app (optional)',
-                        hintText: 'e.g. Access Bank, OPay, PiggyVest',
-                        border: OutlineInputBorder(),
+                        hintText: _kind == AccountKind.investment
+                            ? 'e.g. Bamboo, Risevest, Meristem'
+                            : 'e.g. Access Bank, OPay, PiggyVest',
+                        border: const OutlineInputBorder(),
                       ),
                     ),
               ),
@@ -230,6 +251,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                   labelText: switch (_kind) {
                     AccountKind.debt => 'Amount you owe',
                     AccountKind.lent => 'Amount owed to you',
+                    AccountKind.investment when !_isEdit => 'Amount you put in',
                     _ => 'Current balance',
                   },
                   hintText: '0',
@@ -243,6 +265,23 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     ? null
                     : 'Enter a number',
               ),
+              if (_kind == AccountKind.investment && !_isEdit) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _worth,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'What it’s worth now (optional)',
+                    hintText: 'Same as what you put in',
+                    helperText: 'From your investment app. The difference is saved as a gain or loss.',
+                    helperMaxLines: 2,
+                    prefixText: Money.prefix,
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty || (Money.parse(v) ?? -1) >= 0) ? null : 'Enter a number',
+                ),
+              ],
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,

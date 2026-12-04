@@ -34,6 +34,48 @@ InvestmentSummary investmentSummary(Account a, int balance, Iterable<Entry> entr
   return InvestmentSummary(putIn: balance - change, value: balance);
 }
 
+/// An investment at one moment: what it was worth and how much had been put
+/// in by then.
+class ValuePoint {
+  const ValuePoint(this.at, this.value, this.putIn);
+  final DateTime at;
+  final int value;
+  final int putIn;
+
+  int get gain => value - putIn;
+}
+
+/// How an investment grew: one point at its opening, then one after every
+/// change (top-ups and withdrawals move both lines; value updates move only
+/// the value). Same counting rule as [investmentSummary], so the last point
+/// matches the account's balance.
+List<ValuePoint> valueHistory(Account a, Iterable<Entry> entries) {
+  final mine = entries
+      .where((e) =>
+          e.deletedAt == null &&
+          (e.accountId == a.id || e.toAccountId == a.id) &&
+          !e.occurredAt.isBefore(a.openingAt))
+      .toList()
+    ..sort((x, y) => x.occurredAt.compareTo(y.occurredAt));
+
+  var value = a.openingBalance, putIn = a.openingBalance;
+  final points = [ValuePoint(a.openingAt, value, putIn)];
+  for (final e in mine) {
+    final incoming = e.toAccountId == a.id && e.kind == EntryKind.transfer;
+    final delta = switch (e.kind) {
+      EntryKind.transfer => incoming ? e.amount : -e.amount,
+      EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain => e.amount,
+      EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss => -e.amount,
+    };
+    value += delta;
+    if (!e.kind.isValueChange) putIn += delta;
+    // Several changes at the same moment make one point.
+    if (points.last.at == e.occurredAt) points.removeLast();
+    points.add(ValuePoint(e.occurredAt, value, putIn));
+  }
+  return points;
+}
+
 class InvestmentRepository {
   InvestmentRepository(this._db);
   final AppDatabase _db;

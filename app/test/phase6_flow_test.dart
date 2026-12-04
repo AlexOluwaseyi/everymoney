@@ -41,6 +41,8 @@ void main() {
     expect(find.text('Gain of ₦65,000.00 recorded on Bamboo'), findsOneWidget);
     expect(find.text('+₦65,000.00 (+13.0%)'), findsOneWidget);
     expect(find.text('₦500,000.00'), findsOneWidget); // put in is unchanged
+    // The record is below the growth chart.
+    await tester.scrollUntilVisible(find.text('Value change'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Value change'), findsOneWidget);
   });
 
