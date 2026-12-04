@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/cycles.dart';
 import '../../data/providers.dart';
+import '../cycles/cycle_button.dart';
 
 /// Everything that isn't a main tab. Settings, goals, IOUs and investments
 /// join this list in later phases.
@@ -14,7 +15,7 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(cyclesProvider).value?.lastOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('More')),
+      appBar: AppBar(title: const Text('More'), actions: const [CycleButton()]),
       body: ListView(
         children: [
           ListTile(

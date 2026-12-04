@@ -47,8 +47,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     _institution = a?.institution;
     _kind = a?.kind ?? AccountKind.bank;
     final opening = a?.openingBalance ?? 0;
-    // Loans are stored negative (you owe it) but typed as a positive amount.
-    final shown = _kind == AccountKind.loan ? -opening : opening;
+    // Debts are stored negative (you owe it) but typed as a positive amount.
+    final shown = _kind.isDebt ? -opening : opening;
     _balance = TextEditingController(text: a == null ? '' : (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2));
     _asOf = a?.openingAt;
     _color = a?.colorValue ?? accountColors[DateTime.now().millisecond % accountColors.length];
@@ -75,7 +75,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final typed = Money.parse(_balance.text) ?? 0;
-    final opening = _kind == AccountKind.loan ? -typed.abs() : typed;
+    final opening = switch (_kind) {
+      AccountKind.debt => -typed.abs(),
+      AccountKind.lent => typed.abs(),
+      _ => typed,
+    };
     final repo = ref.read(accountRepositoryProvider);
     final name = _name.text.trim();
     final inst = (_institution?.trim().isEmpty ?? true) ? null : _institution!.trim();
@@ -108,7 +112,6 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final isLoan = _kind == AccountKind.loan;
 
     return Padding(
       // Push the form above the on-screen keyboard.
@@ -174,10 +177,15 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 controller: _balance,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                 decoration: InputDecoration(
-                  labelText: isLoan ? 'Amount you owe' : 'Current balance',
+                  labelText: switch (_kind) {
+                    AccountKind.debt => 'Amount you owe',
+                    AccountKind.lent => 'Amount owed to you',
+                    _ => 'Current balance',
+                  },
                   hintText: '0',
                   prefixText: '₦ ',
-                  helperText: isLoan ? 'Repayments are transfers into this account.' : null,
+                  helperText: _kind.moneyHint,
+                  helperMaxLines: 3,
                   border: const OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty || Money.parse(v) != null) ? null : 'Enter a number',

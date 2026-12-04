@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dates.dart';
@@ -7,6 +6,7 @@ import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/providers.dart';
 import '../entries/entry_list.dart';
+import '../entries/new_entry.dart';
 import 'account_form.dart';
 import 'account_style.dart';
 
@@ -43,7 +43,7 @@ class AccountDetailScreen extends ConsumerWidget {
           : FloatingActionButton(
               heroTag: 'fab-account-detail',
               tooltip: 'Add entry to ${a.name}',
-              onPressed: () => context.push('/entry/new?account=${a.id}'),
+              onPressed: () => openNewEntry(context, ref, accountId: a.id),
               child: const Icon(Icons.add),
             ),
       body: CustomScrollView(
@@ -73,6 +73,11 @@ class AccountDetailScreen extends ConsumerWidget {
                               'Started at ${Money.format(a.openingBalance)} on ${fmtDate(a.openingAt)}',
                               style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                             ),
+                            if (a.kind.moneyHint != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(a.kind.moneyHint!, style: t.textTheme.bodySmall),
+                              ),
                           ],
                         ),
                       ),

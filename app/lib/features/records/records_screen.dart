@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/cycles.dart';
@@ -8,8 +7,10 @@ import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../cycles/cycle_button.dart';
 import '../cycles/start_cycle.dart';
 import '../entries/entry_list.dart';
+import '../entries/new_entry.dart';
 
 /// Which calendar month Records shows when there are no cycles yet.
 /// A Notifier is Riverpod's way to hold a value plus the methods allowed to
@@ -42,7 +43,8 @@ class RecordsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cycles = ref.watch(cyclesProvider).value;
     final earliest = ref.watch(earliestEntryProvider).value;
-    final hasAccounts = ref.watch(accountsProvider).value?.isNotEmpty ?? true;
+    // Archived accounts can't take new records, so they don't count.
+    final hasAccounts = ref.watch(accountsProvider).value?.any((a) => !a.account.archived) ?? true;
 
     // Decide what period to show and how to step to its neighbours.
     final PeriodInfo current;
@@ -71,11 +73,11 @@ class RecordsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Records')),
+      appBar: AppBar(title: const Text('Records'), actions: const [CycleButton()]),
       floatingActionButton: FloatingActionButton(
         heroTag: 'fab-records', // tabs stay alive, so each FAB needs its own tag
         tooltip: 'Add entry',
-        onPressed: () => context.push(hasAccounts ? '/entry/new' : '/accounts?add=1'),
+        onPressed: () => openNewEntry(context, ref),
         child: const Icon(Icons.add),
       ),
       body: CustomScrollView(

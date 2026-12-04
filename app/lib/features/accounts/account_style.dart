@@ -9,7 +9,16 @@ extension AccountKindUi on AccountKind {
         AccountKind.cash => 'Cash',
         AccountKind.savings => 'Savings',
         AccountKind.investment => 'Investment',
-        AccountKind.loan => 'Loan / debt',
+        AccountKind.debt => 'Debt · you owe',
+        AccountKind.lent => 'Loan · owed to you',
+      };
+
+  /// How money moves in and out of the accounts that track other people's
+  /// money. Shown in the account form and on the account's page.
+  String? get moneyHint => switch (this) {
+        AccountKind.debt => 'Paying it back is a transfer into this account. Borrowing more is a transfer out of it.',
+        AccountKind.lent => 'Being paid back is a transfer out of this account. Lending more is a transfer into it.',
+        _ => null,
       };
 
   IconData get icon => switch (this) {
@@ -18,7 +27,8 @@ extension AccountKindUi on AccountKind {
         AccountKind.cash => Icons.payments_outlined,
         AccountKind.savings => Icons.savings_outlined,
         AccountKind.investment => Icons.trending_up,
-        AccountKind.loan => Icons.credit_card_outlined,
+        AccountKind.debt => Icons.credit_card_outlined,
+        AccountKind.lent => Icons.handshake_outlined,
       };
 }
 

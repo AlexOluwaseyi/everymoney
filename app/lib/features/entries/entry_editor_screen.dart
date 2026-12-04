@@ -207,6 +207,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
         ? SnackBar(
             content: Text('Saved ${Money.format(amount)}. Salary’s in: start a new cycle?'),
             duration: const Duration(seconds: 8),
+            persist: false,
             action: SnackBarAction(
               label: 'Start cycle',
               onPressed: () => startCycleWithUndo(cycleRepo, messenger, at),
@@ -266,6 +267,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     // No "are you sure?" dialog: deleting is instant and undoable instead.
     messenger.showSnackBar(SnackBar(
       content: const Text('Entry deleted'),
+      persist: false,
       action: SnackBarAction(label: 'Undo', onPressed: () => repo.restore(id)),
     ));
   }

@@ -33,7 +33,7 @@ const institutions = <String, AccountKind>{
   'Trove': AccountKind.investment, 'Chaka': AccountKind.investment,
   'Pension (RSA)': AccountKind.investment,
   // Lenders
-  'Renmoney': AccountKind.loan, 'Branch': AccountKind.loan,
-  'Aella': AccountKind.loan, 'QuickCheck': AccountKind.loan,
-  'Easybuy': AccountKind.loan, 'Cooperative': AccountKind.loan,
+  'Renmoney': AccountKind.debt, 'Branch': AccountKind.debt,
+  'Aella': AccountKind.debt, 'QuickCheck': AccountKind.debt,
+  'Easybuy': AccountKind.debt, 'Cooperative': AccountKind.debt,
 };

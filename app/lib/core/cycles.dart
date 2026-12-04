@@ -70,6 +70,9 @@ String cycleLabel(Cycle c, {DateTime? now}) {
 int _days(DateTime from, DateTime to) =>
     DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
 
+/// Which day of a running cycle [now] falls on: 1 on the day it started.
+int cycleDayNumber(Cycle c, {DateTime? now}) => _days(c.startAt, now ?? DateTime.now());
+
 /// "Day 9 · started 9:00 AM" or "30 days".
 String cycleDetail(Cycle c, {DateTime? now}) {
   final n = now ?? DateTime.now();

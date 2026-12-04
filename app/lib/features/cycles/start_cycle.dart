@@ -13,6 +13,9 @@ Future<bool> startCycleWithUndo(CycleRepository repo, ScaffoldMessengerState mes
     final id = await repo.startNew(at);
     messenger.showSnackBar(SnackBar(
       content: Text('New cycle started ${fmtDate(at)}, ${fmtTime(at)}'),
+      // An action makes a snackbar stay until dismissed; let Undo time out
+      // instead of covering the bottom of every screen.
+      persist: false,
       action: SnackBarAction(label: 'Undo', onPressed: () => repo.remove(id)),
     ));
     return true;

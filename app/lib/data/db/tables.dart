@@ -4,10 +4,28 @@ import 'package:uuid/uuid.dart';
 /// Public because drift copies `uuid.v4()` into the generated file.
 const uuid = Uuid();
 
-/// What kind of place money sits in. `loan` accounts normally carry a
-/// negative balance (money you owe), so repaying a loan is just a transfer
-/// into the loan account.
-enum AccountKind { bank, wallet, cash, savings, investment, loan }
+/// What kind of place money sits in. Two kinds track money between you and
+/// other people, and both move only by transfers, so neither ever counts as
+/// income or spending:
+/// - `debt`: money you owe (a loan app, a friend who lent you money). Its
+///   balance is negative. Paying it down is a transfer *into* it.
+/// - `lent`: money owed to you (a loan you gave). Its balance is positive.
+///   Lending more is a transfer into it; being paid back is a transfer out
+///   of it into the account the money lands in.
+///
+/// Stored by name, so renaming a value needs a migration (see AppDatabase).
+enum AccountKind {
+  bank,
+  wallet,
+  cash,
+  savings,
+  investment,
+  debt,
+  lent;
+
+  /// Debts are typed as a positive amount but stored negative.
+  bool get isDebt => this == debt;
+}
 
 enum CategoryKind { income, expense }
 

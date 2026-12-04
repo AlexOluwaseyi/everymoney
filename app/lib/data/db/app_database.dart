@@ -31,13 +31,18 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump this whenever the tables change, and add a step to [migration].
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seed();
+        },
+        onUpgrade: (m, from, to) async {
+          // v2: "loan" (money you owe) became "debt", so that "lent" (money
+          // owed to you) could sit beside it without the names clashing.
+          if (from < 2) await customStatement("UPDATE accounts SET kind = 'debt' WHERE kind = 'loan'");
         },
         beforeOpen: (details) async {
           // SQLite ignores foreign keys unless this is switched on.
