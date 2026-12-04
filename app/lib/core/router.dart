@@ -9,6 +9,8 @@ import '../features/books/balance_books_screen.dart';
 import '../features/budgets/budgets_screen.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/cycles/cycles_screen.dart';
+import '../features/data/data_screen.dart';
+import '../features/data/import_screen.dart';
 import '../features/entries/entry_editor_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/records/records_screen.dart';
@@ -42,6 +44,11 @@ final appRouter = GoRouter(
           children: [
             GoRoute(path: 'cycles', builder: (_, _) => const CyclesScreen()),
             GoRoute(path: 'categories', builder: (_, _) => const CategoriesScreen()),
+            GoRoute(
+              path: 'data',
+              builder: (_, _) => const DataScreen(),
+              routes: [GoRoute(path: 'import', builder: (_, _) => const ImportScreen())],
+            ),
           ],
         ),
       ],

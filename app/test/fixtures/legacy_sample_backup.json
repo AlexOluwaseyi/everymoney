@@ -1,0 +1,1468 @@
+{
+ "p": {
+  "cur": "NGN",
+  "budgets": {
+   "Food & groceries": 120000,
+   "Transport & fuel": 45000,
+   "Rent & housing": 150000,
+   "Utilities, airtime & data": 35000,
+   "Family & support": 40000,
+   "Entertainment": 25000,
+   "Miscellaneous": 20000,
+   "Debt repayment": 90000
+  },
+  "rollover": true,
+  "goals": [
+   {
+    "id": "61i5fews02bb",
+    "name": "Emergency fund",
+    "target": 1500000,
+    "start": 300000,
+    "due": "2027-12-01"
+   },
+   {
+    "id": "6r8ra5ay02bb",
+    "name": "Rent 2027",
+    "target": 1800000,
+    "start": 250000,
+    "due": "2027-08-01"
+   }
+  ],
+  "inv": [
+   {
+    "id": "jeow1ei502bb",
+    "name": "Money market fund",
+    "kind": "Money market",
+    "start": 200000,
+    "value": 421800
+   },
+   {
+    "id": "n3zan7fv02bb",
+    "name": "NGX stocks",
+    "kind": "Stocks (NGX)",
+    "start": 150000,
+    "value": 141000
+   },
+   {
+    "id": "e28hrxum02bb",
+    "name": "Dollar fund",
+    "kind": "Dollar fund",
+    "start": 100000,
+    "value": 118000
+   }
+  ],
+  "accts": [
+   {
+    "id": "gc5mtlm802bb",
+    "name": "GTBank Salary",
+    "bank": "GTBank",
+    "kind": "Salary / bank account",
+    "last4": "4821",
+    "open": 150000,
+    "asOf": "2026-06-24"
+   },
+   {
+    "id": "zfd9c95f02bb",
+    "name": "OPay",
+    "bank": "OPay",
+    "kind": "Fintech wallet",
+    "last4": "",
+    "open": 0,
+    "asOf": "2026-06-24"
+   },
+   {
+    "id": "4y7k30fo02bb",
+    "name": "Cash",
+    "bank": "Cash",
+    "kind": "Cash",
+    "last4": "",
+    "open": 0,
+    "asOf": "2026-06-24"
+   }
+  ],
+  "debts": [
+   {
+    "id": "dbt1",
+    "name": "Car loan",
+    "lender": "Bank loan",
+    "amount": 1200000,
+    "paid0": 300000,
+    "monthly": 60000,
+    "day": 25,
+    "rate": 24,
+    "extra": 0
+   },
+   {
+    "id": "dbt2",
+    "name": "Phone (Easybuy)",
+    "lender": "Easybuy / phone loan",
+    "amount": 180000,
+    "paid0": 0,
+    "monthly": 30000,
+    "day": 10,
+    "rate": 0,
+    "extra": 0
+   }
+  ],
+  "ious": [
+   {
+    "id": "xddgj3z602bc",
+    "dir": "lent",
+    "who": "Chidi",
+    "amount": 50000,
+    "date": "2026-11-28",
+    "due": "next",
+    "pays": [],
+    "note": "Rent top-up"
+   },
+   {
+    "id": "qxfa2mee02bc",
+    "dir": "borrowed",
+    "who": "My sister",
+    "amount": 30000,
+    "date": "2026-11-30",
+    "due": "next",
+    "pays": [],
+    "note": ""
+   },
+   {
+    "id": "2sc8c63y02bc",
+    "dir": "lent",
+    "who": "Ada",
+    "amount": 20000,
+    "date": "2026-11-05",
+    "due": "date",
+    "dueDate": "2026-11-23",
+    "pays": [
+     {
+      "d": "2026-11-19",
+      "a": 10000
+     }
+    ],
+    "note": ""
+   }
+  ],
+  "cycles": [],
+  "cycle": {
+   "mode": "payday",
+   "day": 25,
+   "set": true
+  },
+  "plan": {},
+  "openCash": 150000,
+  "openDate": "2026-06-25",
+  "sample": true
+ },
+ "m": {
+  "2026-06": [
+   {
+    "id": "owpww7xe02bb",
+    "d": "2026-06-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623
+   },
+   {
+    "id": "4lg10u2t02bb",
+    "d": "2026-06-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "steb68g102bb",
+    "d": "2026-06-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "lqox6o9002bb",
+    "d": "2026-06-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 40000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "6r8ra5ay02bb"
+   },
+   {
+    "id": "uci0upkp02bb",
+    "d": "2026-06-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "f3c0ovcm02bb",
+    "d": "2026-06-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 24000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625
+   },
+   {
+    "id": "o6boje7t02bb",
+    "d": "2026-06-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 9500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "y29os4tq02bb",
+    "d": "2026-06-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623,
+    "db": "dbt1"
+   }
+  ],
+  "2026-07": [
+   {
+    "id": "hqanj3mp02bb",
+    "d": "2026-07-13",
+    "t": "in",
+    "c": "Freelance / side hustle",
+    "a": 101500,
+    "n": "Design gig",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "oc1btheg02bb",
+    "d": "2026-07-04",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 29000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829632
+   },
+   {
+    "id": "uaeplaib02bb",
+    "d": "2026-07-05",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 11500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "nbp8kmms02bb",
+    "d": "2026-07-11",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 23500,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829639
+   },
+   {
+    "id": "z2u7gf5x02bb",
+    "d": "2026-07-12",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 14000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829640
+   },
+   {
+    "id": "lyzi9vsq02bb",
+    "d": "2026-07-18",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 31500,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829646
+   },
+   {
+    "id": "a1q6yh6y02bb",
+    "d": "2026-07-19",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 11000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829647
+   },
+   {
+    "id": "rhg78ymw02bb",
+    "d": "2026-07-01",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 30000,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829629
+   },
+   {
+    "id": "ei6mjtdi02bb",
+    "d": "2026-07-03",
+    "t": "out",
+    "c": "Family & support",
+    "a": 51500,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829631
+   },
+   {
+    "id": "4j8d4snm02bb",
+    "d": "2026-07-09",
+    "t": "out",
+    "c": "Entertainment",
+    "a": 26000,
+    "n": "Weekend out",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829637
+   },
+   {
+    "id": "fb471m3b02bb",
+    "d": "2026-07-14",
+    "t": "out",
+    "c": "Miscellaneous",
+    "a": 7000,
+    "n": "",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829642
+   },
+   {
+    "id": "tif2r43702bb",
+    "d": "2026-07-23",
+    "t": "out",
+    "c": "Bank charges",
+    "a": 1500,
+    "n": "SMS + stamp duty",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829651
+   },
+   {
+    "id": "pirtyehy02bb",
+    "d": "2026-07-07",
+    "t": "out",
+    "c": "Shopping & clothing",
+    "a": 22000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829635
+   },
+   {
+    "id": "elu4kenu02bb",
+    "d": "2026-07-10",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 30000,
+    "n": "Phone",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829638,
+    "db": "dbt2"
+   },
+   {
+    "id": "z6u1tuno02bb",
+    "d": "2026-07-05",
+    "t": "out",
+    "c": "Transfer out",
+    "a": 20000,
+    "n": "To cash",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "vf6b0joc02bb",
+    "d": "2026-07-05",
+    "t": "in",
+    "c": "Transfer in",
+    "a": 20000,
+    "n": "From salary account",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "395lobwo02bb",
+    "d": "2026-07-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623
+   },
+   {
+    "id": "7zjfegg702bb",
+    "d": "2026-07-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "awjtwrms02bb",
+    "d": "2026-07-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "h0m2t42302bb",
+    "d": "2026-07-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "nbv5o09m02bb",
+    "d": "2026-07-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 25000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625
+   },
+   {
+    "id": "liouycgf02bb",
+    "d": "2026-07-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 8500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "yz4wcgkn02bb",
+    "d": "2026-07-31",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 32000,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829629
+   },
+   {
+    "id": "wr15yiph02bb",
+    "d": "2026-07-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623,
+    "db": "dbt1"
+   }
+  ],
+  "2026-08": [
+   {
+    "id": "fj5ctywz02bb",
+    "d": "2026-08-12",
+    "t": "in",
+    "c": "Freelance / side hustle",
+    "a": 93500,
+    "n": "Design gig",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "vtj5zrth02bb",
+    "d": "2026-08-03",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 37000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829632
+   },
+   {
+    "id": "hb3w4ed902bb",
+    "d": "2026-08-04",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 15000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "0ajdvb5h02bb",
+    "d": "2026-08-10",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 24000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829639
+   },
+   {
+    "id": "znmcgehm02bb",
+    "d": "2026-08-11",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 11000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829640
+   },
+   {
+    "id": "nln6iltd02bb",
+    "d": "2026-08-17",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 37500,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829646
+   },
+   {
+    "id": "wsva87dm02bb",
+    "d": "2026-08-18",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 9500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829647
+   },
+   {
+    "id": "nq3xgoqu02bb",
+    "d": "2026-08-02",
+    "t": "out",
+    "c": "Family & support",
+    "a": 42000,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829631
+   },
+   {
+    "id": "udaw9smm02bb",
+    "d": "2026-08-08",
+    "t": "out",
+    "c": "Entertainment",
+    "a": 26000,
+    "n": "Weekend out",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829637
+   },
+   {
+    "id": "4az6yiz302bb",
+    "d": "2026-08-13",
+    "t": "out",
+    "c": "Miscellaneous",
+    "a": 12000,
+    "n": "",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829642
+   },
+   {
+    "id": "8gc8bv4y02bb",
+    "d": "2026-08-22",
+    "t": "out",
+    "c": "Bank charges",
+    "a": 1000,
+    "n": "SMS + stamp duty",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829651
+   },
+   {
+    "id": "hvnpj4h002bb",
+    "d": "2026-08-15",
+    "t": "out",
+    "c": "Health",
+    "a": 14000,
+    "n": "Pharmacy",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829644
+   },
+   {
+    "id": "16r0it2u02bb",
+    "d": "2026-08-09",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 30000,
+    "n": "Phone",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829638,
+    "db": "dbt2"
+   },
+   {
+    "id": "rgs6fzut02bb",
+    "d": "2026-08-04",
+    "t": "out",
+    "c": "Transfer out",
+    "a": 20000,
+    "n": "To cash",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "ek9h3pym02bb",
+    "d": "2026-08-04",
+    "t": "in",
+    "c": "Transfer in",
+    "a": 20000,
+    "n": "From salary account",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "ycd3c5he02bb",
+    "d": "2026-08-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623
+   },
+   {
+    "id": "5kf4zjc102bb",
+    "d": "2026-08-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "8h4631x602bb",
+    "d": "2026-08-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "zd0mhkll02bb",
+    "d": "2026-08-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 40000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "6r8ra5ay02bb"
+   },
+   {
+    "id": "7vu58sbh02bb",
+    "d": "2026-08-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "p66lybir02bb",
+    "d": "2026-08-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 24500,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625
+   },
+   {
+    "id": "8g9zone802bb",
+    "d": "2026-08-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 13500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "ls3rsl2f02bb",
+    "d": "2026-08-31",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 33000,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829629
+   },
+   {
+    "id": "tljbcnx302bb",
+    "d": "2026-08-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623,
+    "db": "dbt1"
+   }
+  ],
+  "2026-09": [
+   {
+    "id": "nlirj9t602bb",
+    "d": "2026-09-12",
+    "t": "in",
+    "c": "Freelance / side hustle",
+    "a": 76500,
+    "n": "Design gig",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "axceya8f02bb",
+    "d": "2026-09-03",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 27500,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829632
+   },
+   {
+    "id": "dnfkqwve02bb",
+    "d": "2026-09-04",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 10500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "59vpwfex02bb",
+    "d": "2026-09-10",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 23500,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829639
+   },
+   {
+    "id": "rq2id5c302bb",
+    "d": "2026-09-11",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 14500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829640
+   },
+   {
+    "id": "y2h41q8902bb",
+    "d": "2026-09-17",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 26000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829646
+   },
+   {
+    "id": "yartbpac02bb",
+    "d": "2026-09-18",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 14000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829647
+   },
+   {
+    "id": "9lap34h402bb",
+    "d": "2026-09-02",
+    "t": "out",
+    "c": "Family & support",
+    "a": 29500,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829631
+   },
+   {
+    "id": "wgxra7ln02bb",
+    "d": "2026-09-08",
+    "t": "out",
+    "c": "Entertainment",
+    "a": 24500,
+    "n": "Weekend out",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829637
+   },
+   {
+    "id": "x4md00pk02bb",
+    "d": "2026-09-13",
+    "t": "out",
+    "c": "Miscellaneous",
+    "a": 15000,
+    "n": "",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829642
+   },
+   {
+    "id": "35ojpfm402bb",
+    "d": "2026-09-22",
+    "t": "out",
+    "c": "Bank charges",
+    "a": 2000,
+    "n": "SMS + stamp duty",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829651
+   },
+   {
+    "id": "qaz2rhp102bb",
+    "d": "2026-09-15",
+    "t": "out",
+    "c": "Health",
+    "a": 7500,
+    "n": "Pharmacy",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829644
+   },
+   {
+    "id": "v8veneyj02bb",
+    "d": "2026-09-09",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 30000,
+    "n": "Phone",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829638,
+    "db": "dbt2"
+   },
+   {
+    "id": "wa51wv1q02bb",
+    "d": "2026-09-04",
+    "t": "out",
+    "c": "Transfer out",
+    "a": 20000,
+    "n": "To cash",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "zpsinuws02bb",
+    "d": "2026-09-04",
+    "t": "in",
+    "c": "Transfer in",
+    "a": 20000,
+    "n": "From salary account",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "75xycfsy02bb",
+    "d": "2026-09-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829623
+   },
+   {
+    "id": "5e1bqjhm02bb",
+    "d": "2026-09-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "nrni5qqs02bb",
+    "d": "2026-09-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "x8d7usap02bc",
+    "d": "2026-09-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "8t11p5va02bc",
+    "d": "2026-09-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 23000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "utmiqkb902bc",
+    "d": "2026-09-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 11000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829627
+   },
+   {
+    "id": "ofyn5v0702bc",
+    "d": "2026-09-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "db": "dbt1"
+   }
+  ],
+  "2026-10": [
+   {
+    "id": "uwe5hqkx02bb",
+    "d": "2026-10-13",
+    "t": "in",
+    "c": "Freelance / side hustle",
+    "a": 50000,
+    "n": "Design gig",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "1anf5o6702bc",
+    "d": "2026-10-04",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 33000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "dve761oh02bc",
+    "d": "2026-10-05",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 12500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "smwy08pi02bc",
+    "d": "2026-10-11",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 37500,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829640
+   },
+   {
+    "id": "cakvapi302bc",
+    "d": "2026-10-12",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 10500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "45s7sc3b02bc",
+    "d": "2026-10-18",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 29000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829647
+   },
+   {
+    "id": "8cn1uaog02bc",
+    "d": "2026-10-19",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 11500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829648
+   },
+   {
+    "id": "u6gp0w4l02bc",
+    "d": "2026-10-01",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 32500,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829630
+   },
+   {
+    "id": "sso6qtp702bc",
+    "d": "2026-10-03",
+    "t": "out",
+    "c": "Family & support",
+    "a": 53500,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829632
+   },
+   {
+    "id": "icvt0ylv02bc",
+    "d": "2026-10-09",
+    "t": "out",
+    "c": "Entertainment",
+    "a": 20000,
+    "n": "Weekend out",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829638
+   },
+   {
+    "id": "nc0n5uj602bc",
+    "d": "2026-10-14",
+    "t": "out",
+    "c": "Miscellaneous",
+    "a": 16000,
+    "n": "",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829643
+   },
+   {
+    "id": "5e7khdmd02bc",
+    "d": "2026-10-23",
+    "t": "out",
+    "c": "Bank charges",
+    "a": 1000,
+    "n": "SMS + stamp duty",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829652
+   },
+   {
+    "id": "ttjgrslj02bc",
+    "d": "2026-10-07",
+    "t": "out",
+    "c": "Shopping & clothing",
+    "a": 21000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829636
+   },
+   {
+    "id": "kyn981lz02bc",
+    "d": "2026-10-10",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 30000,
+    "n": "Phone",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829639,
+    "db": "dbt2"
+   },
+   {
+    "id": "bklhoiyg02bc",
+    "d": "2026-10-05",
+    "t": "out",
+    "c": "Transfer out",
+    "a": 20000,
+    "n": "To cash",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "fprospeb02bc",
+    "d": "2026-10-05",
+    "t": "in",
+    "c": "Transfer in",
+    "a": 20000,
+    "n": "From salary account",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "caml5j9h02bc",
+    "d": "2026-10-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "vwy12euf02bc",
+    "d": "2026-10-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625
+   },
+   {
+    "id": "s51ve5e802bc",
+    "d": "2026-10-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "q6g9vmnq02bc",
+    "d": "2026-10-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 40000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "g": "6r8ra5ay02bb"
+   },
+   {
+    "id": "k5qweo0w02bc",
+    "d": "2026-10-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "41sdsznu02bc",
+    "d": "2026-10-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 34500,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "8fd37ont02bc",
+    "d": "2026-10-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 14000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829627
+   },
+   {
+    "id": "cz4cq4w602bc",
+    "d": "2026-10-31",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 25500,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829630
+   },
+   {
+    "id": "6h5a7xub02bc",
+    "d": "2026-10-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "db": "dbt1"
+   }
+  ],
+  "2026-11": [
+   {
+    "id": "n3lc2tus02bc",
+    "d": "2026-11-03",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 37500,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "arpk4j0302bc",
+    "d": "2026-11-04",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 14500,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "41rk2noo02bc",
+    "d": "2026-11-10",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 36000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829640
+   },
+   {
+    "id": "tni2v99s02bc",
+    "d": "2026-11-11",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 13000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829641
+   },
+   {
+    "id": "bm782uuo02bc",
+    "d": "2026-11-17",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 32000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829647
+   },
+   {
+    "id": "wo11t8zp02bc",
+    "d": "2026-11-18",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 12000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829648
+   },
+   {
+    "id": "cqoc76tp02bc",
+    "d": "2026-11-02",
+    "t": "out",
+    "c": "Family & support",
+    "a": 33000,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829632
+   },
+   {
+    "id": "6z02pq4t02bc",
+    "d": "2026-11-08",
+    "t": "out",
+    "c": "Entertainment",
+    "a": 17500,
+    "n": "Weekend out",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829638
+   },
+   {
+    "id": "ijomdyof02bc",
+    "d": "2026-11-13",
+    "t": "out",
+    "c": "Miscellaneous",
+    "a": 10500,
+    "n": "",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829643
+   },
+   {
+    "id": "65ia57lw02bc",
+    "d": "2026-11-22",
+    "t": "out",
+    "c": "Bank charges",
+    "a": 1500,
+    "n": "SMS + stamp duty",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829652
+   },
+   {
+    "id": "jl44lj5f02bc",
+    "d": "2026-11-15",
+    "t": "out",
+    "c": "Health",
+    "a": 19500,
+    "n": "Pharmacy",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829645
+   },
+   {
+    "id": "y72y3bls02bc",
+    "d": "2026-11-09",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 30000,
+    "n": "Phone",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829639,
+    "db": "dbt2"
+   },
+   {
+    "id": "mdvy8myp02bc",
+    "d": "2026-11-04",
+    "t": "out",
+    "c": "Transfer out",
+    "a": 20000,
+    "n": "To cash",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "hjj087nc02bc",
+    "d": "2026-11-04",
+    "t": "in",
+    "c": "Transfer in",
+    "a": 20000,
+    "n": "From salary account",
+    "acc": "4y7k30fo02bb",
+    "ts": 1796372829634
+   },
+   {
+    "id": "mhk9ne4r02bc",
+    "d": "2026-11-25",
+    "t": "in",
+    "c": "Salary",
+    "a": 650000,
+    "n": "Monthly pay",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624
+   },
+   {
+    "id": "lvp702f002bc",
+    "d": "2026-11-26",
+    "t": "out",
+    "c": "Rent & housing",
+    "a": 150000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625
+   },
+   {
+    "id": "typ1rskg02bc",
+    "d": "2026-11-26",
+    "t": "save",
+    "c": "Savings",
+    "a": 50000,
+    "n": "",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829625,
+    "g": "61i5fews02bb"
+   },
+   {
+    "id": "8edh0ucc02bc",
+    "d": "2026-11-27",
+    "t": "inv",
+    "c": "Investment",
+    "a": 30000,
+    "n": "Monthly top-up",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626,
+    "h": "jeow1ei502bb"
+   },
+   {
+    "id": "psnj8h1l02bc",
+    "d": "2026-11-27",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 28000,
+    "n": "Market run",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829626
+   },
+   {
+    "id": "oos6kcz802bc",
+    "d": "2026-11-28",
+    "t": "out",
+    "c": "Transport & fuel",
+    "a": 12000,
+    "n": "Bolt",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829627
+   },
+   {
+    "id": "wf8fmv2402bc",
+    "d": "2026-11-25",
+    "t": "out",
+    "c": "Debt repayment",
+    "a": 60000,
+    "n": "Car loan",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829624,
+    "db": "dbt1"
+   }
+  ],
+  "2026-12": [
+   {
+    "id": "zoxvpu5b02bc",
+    "d": "2026-12-04",
+    "t": "out",
+    "c": "Food & groceries",
+    "a": 29000,
+    "n": "Market run",
+    "acc": "zfd9c95f02bb",
+    "ts": 1796372829633
+   },
+   {
+    "id": "c3cznck202bc",
+    "d": "2026-12-01",
+    "t": "out",
+    "c": "Utilities, airtime & data",
+    "a": 33000,
+    "n": "IKEDC + data",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829630
+   },
+   {
+    "id": "g2mah8a002bc",
+    "d": "2026-12-03",
+    "t": "out",
+    "c": "Family & support",
+    "a": 25000,
+    "n": "Sent home",
+    "acc": "gc5mtlm802bb",
+    "ts": 1796372829632
+   }
+  ]
+ }
+}

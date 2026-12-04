@@ -36,6 +36,13 @@ class MoreScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/more/categories'),
           ),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Data & backup'),
+            subtitle: const Text('Back up, restore, import from the old app or your bank'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/data'),
+          ),
         ],
       ),
     );
