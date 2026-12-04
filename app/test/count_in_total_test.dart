@@ -144,5 +144,15 @@ void main() {
       double y(String name) => tester.getTopLeft(find.text(name).first).dy;
       expect(y('Cash') < y('Access'), isTrue);
     });
+
+    testWidgets('Add investment on Accounts opens the investment form', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.text('Accounts'));
+      await settleWithDb(tester);
+      await tester.tap(find.text('Add investment'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add an investment'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Platform'), findsOneWidget);
+    });
   });
 }

@@ -111,12 +111,24 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 for (final a in archived) Opacity(opacity: .55, child: _AccountCard(a)),
               ],
               const SizedBox(height: 12),
-              Center(
-                child: OutlinedButton.icon(
-                  onPressed: () => showAccountForm(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add new account'),
-                ),
+              // Wrap: side by side when there's room, stacked on narrow phones.
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => showAccountForm(context),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add new account'),
+                  ),
+                  // Straight to the investment form: platform and type.
+                  OutlinedButton.icon(
+                    onPressed: () => showAccountForm(context, initialKind: AccountKind.investment),
+                    icon: const Icon(Icons.show_chart),
+                    label: const Text('Add investment'),
+                  ),
+                ],
               ),
             ],
           );
