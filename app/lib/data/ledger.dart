@@ -31,6 +31,19 @@ class PeriodLedger {
   int gains = 0;
   int losses = 0;
 
+  /// Money put into investments from outside the app's accounts.
+  int topUps = 0;
+
+  /// Money taken out of investments to outside the app's accounts.
+  int withdrawals = 0;
+
+  /// Transfers between the accounts in these books and accounts left out of
+  /// them (accounts that don't count in the total, like an investment you
+  /// keep apart). Topping one up from your bank is money leaving the books.
+  int movedIn = 0;
+  int movedOut = 0;
+  int get movedNet => movedIn - movedOut;
+
   int get bf => accounts.fold(0, (s, a) => s + a.bf);
   int get cf => accounts.fold(0, (s, a) => s + a.cf);
   int get adjustmentsNet => adjustmentsIn - adjustmentsOut;
@@ -38,11 +51,15 @@ class PeriodLedger {
 
   /// Transfers move money between your own accounts, so across all accounts
   /// they cancel out. That is why this identity always holds:
-  /// c/f = b/f + income − spent ± balance checks ± investment value.
-  int get cfFromFlows => bf + income - spent + adjustmentsNet + valueChangeNet;
+  /// c/f = b/f + income − spent ± balance checks ± investment value
+  ///       + investment top-ups from outside − withdrawals to outside
+  ///       ± transfers to/from accounts left out of the books.
+  int get cfFromFlows => bf + income - spent + adjustmentsNet + valueChangeNet + topUps - withdrawals + movedNet;
 }
 
-/// Works out the books for `[start, end)`. A null [start] means "from the
+/// Works out the books for `[start, end)`, for [accounts] only: entries on
+/// other accounts are ignored, and transfers to or from them count as money
+/// moved out of or into these books. A null [start] means "from the
 /// beginning", a null [end] means "with no end" (includes future-dated entries).
 ///
 /// The rule for an account's balance at a moment T:
@@ -92,16 +109,21 @@ PeriodLedger computeLedger({
     if (e.deletedAt != null) continue;
     final t = e.occurredAt, a = e.amount;
     switch (e.kind) {
-      case EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain:
+      case EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain || EntryKind.topUp:
         apply(e.accountId, a, t);
-      case EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss:
+      case EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss || EntryKind.withdrawal:
         apply(e.accountId, -a, t);
       case EntryKind.transfer:
         apply(e.accountId, -a, t);
         if (e.toAccountId != null) apply(e.toAccountId!, a, t);
     }
     final inWindow = !before(t, start) && (end == null || t.isBefore(end));
-    if (inWindow) {
+    final fromHere = byId.containsKey(e.accountId);
+    if (inWindow && e.kind == EntryKind.transfer) {
+      final toHere = e.toAccountId != null && byId.containsKey(e.toAccountId);
+      if (fromHere && !toHere) ledger.movedOut += a;
+      if (!fromHere && toHere) ledger.movedIn += a;
+    } else if (inWindow && fromHere) {
       switch (e.kind) {
         case EntryKind.income:
           ledger.income += a;
@@ -115,6 +137,10 @@ PeriodLedger computeLedger({
           ledger.gains += a;
         case EntryKind.loss:
           ledger.losses += a;
+        case EntryKind.topUp:
+          ledger.topUps += a;
+        case EntryKind.withdrawal:
+          ledger.withdrawals += a;
         case EntryKind.transfer:
           break;
       }

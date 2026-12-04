@@ -47,8 +47,11 @@ void main() {
       expect(b['Savings: ${g['name']}'], k(g['start'] as num) + saved, reason: '${g['name']}');
     }
     // A holding ends at the value last typed in the old app.
+    final accounts = await db.select(db.accounts).get();
     for (final h in (p['inv'] as List).cast<Map>()) {
       expect(b[h['name']], k(h['value'] as num), reason: '${h['name']}');
+      // ...and keeps its type ("Money market", "Stocks (NGX)"…).
+      expect(accounts.firstWhere((a) => a.name == h['name']).investmentType, h['kind']);
     }
     // A debt's balance is minus what's still owed (the old app's "Debt left").
     for (final d in (p['debts'] as List).cast<Map>()) {

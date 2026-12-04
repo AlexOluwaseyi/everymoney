@@ -82,6 +82,12 @@ String _name(Object? v, String fallback) {
   return s.isEmpty ? fallback : (s.length > 60 ? s.substring(0, 60) : s);
 }
 
+/// Optional text: null when missing or blank.
+String? _text(Object? v) {
+  final s = '${v ?? ''}'.trim();
+  return s.isEmpty ? null : s;
+}
+
 /// Well before any real entry: the opening balance applies to everything.
 final _longAgo = DateTime(2000);
 
@@ -100,7 +106,7 @@ class _Importer {
   static const _colours = [0xFF7C3AED, 0xFF0E9F78, 0xFF0284C7, 0xFFDB2777, 0xFFEA580C, 0xFFCA8A04, 0xFF475569];
 
   Future<String> _account(String id, String name, AccountKind kind,
-      {int opening = 0, DateTime? openingAt, String? institution}) async {
+      {int opening = 0, DateTime? openingAt, String? institution, String? investmentType}) async {
     if (_made.add(id)) {
       // insertReturningOrNull gives null when "or ignore" skipped the row
       // (it already exists), which is how a re-import counts nothing.
@@ -110,6 +116,7 @@ class _Importer {
               name: name,
               kind: kind,
               institution: Value(institution),
+              investmentType: Value(investmentType),
               openingBalance: Value(opening),
               openingAt: openingAt ?? _longAgo,
               colorValue: _colours[_colour++ % _colours.length],
@@ -237,7 +244,8 @@ class _Importer {
       final cost = _kobo(h['start']) + (holdingCost['${h['id']}'] ?? 0);
       final value = h['value'] == null ? cost : _kobo(h['value']);
       holdings['${h['id']}'] = await _account('legacy:hold:${h['id']}', _name(h['name'], 'Investment'),
-          AccountKind.investment, opening: _kobo(h['start']) + (value - cost), institution: h['platform'] as String?);
+          AccountKind.investment, opening: _kobo(h['start']) + (value - cost),
+          institution: _text(h['platform']), investmentType: _text(h['kind']));
     }
 
     // Debts: what's still owed is a negative balance; repayments are

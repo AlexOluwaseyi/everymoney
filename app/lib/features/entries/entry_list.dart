@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/books_repository.dart';
 import '../books/unlock.dart';
+import '../investments/top_up.dart';
 
 /// Entries grouped under day headers ("Oct 18, Sunday"), newest first.
 ///
@@ -56,10 +57,7 @@ class _DayHeader extends StatelessWidget {
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        fmtDayHeader(day),
-        style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant),
-      ),
+      child: Text(fmtDayHeader(day), style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
     );
   }
 }
@@ -105,6 +103,10 @@ class EntryTile extends ConsumerWidget {
         ? (t.colorScheme.outline, Icons.balance, 'Balance check')
         : e.kind.isValueChange
         ? (t.colorScheme.outline, e.kind == EntryKind.gain ? Icons.trending_up : Icons.trending_down, 'Value change')
+        : e.kind == EntryKind.topUp
+        ? (money.transfer, Icons.savings_outlined, 'Top-up')
+        : e.kind == EntryKind.withdrawal
+        ? (money.transfer, Icons.output, 'Withdrawal')
         : isTransfer
         ? (money.transfer, Icons.swap_horiz, 'Transfer')
         : (
@@ -128,7 +130,12 @@ class EntryTile extends ConsumerWidget {
     }
 
     return ListTile(
-      onTap: () => e.kind.isSystem ? _openSystemEntry(context, ref, title) : context.push('/entry/${e.id}'),
+      onTap: () => e.kind == EntryKind.topUp
+          ? showTopUp(context, view.account, existing: e)
+          // Withdrawals, like app-made records, can be looked at and removed.
+          : e.kind.isSystem || e.kind == EntryKind.withdrawal
+          ? _openSystemEntry(context, ref, title)
+          : context.push('/entry/${e.id}'),
       leading: CircleAvatar(backgroundColor: color, foregroundColor: Colors.white, child: Icon(icon, size: 20)),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -156,7 +163,11 @@ class EmptyHint extends StatelessWidget {
         children: [
           Icon(icon, size: 40, color: t.colorScheme.outline),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: t.colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     );

@@ -45,7 +45,19 @@ enum EntryKind {
   /// account's balance but isn't income or spending, so it doesn't decide
   /// whether you gained or lost in a cycle; it's reported separately.
   gain,
-  loss;
+  loss,
+
+  /// Money put into an investment from outside the app's accounts: you paid
+  /// it in your investment app (or it came from an account you don't track)
+  /// and just want it recorded. It raises what you've put in, but it isn't
+  /// income, so it doesn't decide whether you gained or lost in a cycle.
+  topUp,
+
+  /// Money taken out of an investment to somewhere outside the app's
+  /// accounts (cashed out to an account you don't track). The mirror of
+  /// [topUp]: not spending, so it doesn't decide whether you gained or lost.
+  /// (Withdrawing into one of your accounts is a transfer.)
+  withdrawal;
 
   bool get isAdjustment => this == adjustmentIn || this == adjustmentOut;
   bool get isValueChange => this == gain || this == loss;
@@ -91,6 +103,16 @@ class Accounts extends Table with SyncColumns {
   /// optionally, by when. Null on ordinary accounts.
   IntColumn get goalTarget => integer().nullable()();
   DateTimeColumn get goalDueAt => dateTime().nullable()();
+
+  /// Investments only: what it is (stocks, T-bills, crypto…). The platform
+  /// it's held on is [institution].
+  TextColumn get investmentType => text().nullable()();
+
+  /// Off for accounts you record but don't count as your money (an
+  /// investment, a savings pot you leave alone): they stay out of the total,
+  /// the books, and Records/Analysis unless money moves to or from an
+  /// account that counts.
+  BoolColumn get countInTotal => boolean().withDefault(const Constant(true))();
 }
 
 class Categories extends Table with SyncColumns {

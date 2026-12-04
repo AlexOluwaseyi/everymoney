@@ -6,8 +6,7 @@ import '../../core/cycles.dart';
 import '../../data/providers.dart';
 import '../cycles/cycle_button.dart';
 
-/// Everything that isn't a main tab. Settings, goals, IOUs and investments
-/// join this list in later phases.
+/// Everything that isn't a main tab.
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
@@ -36,6 +35,13 @@ class MoreScreen extends ConsumerWidget {
             subtitle: const Text('Save towards a target, cycle by cycle'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/more/goals'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.show_chart),
+            title: const Text('Investments'),
+            subtitle: const Text('What you put in, what it’s worth, gains and losses'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/investments'),
           ),
           ListTile(
             leading: const Icon(Icons.sell_outlined),

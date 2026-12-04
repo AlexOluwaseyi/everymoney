@@ -8,6 +8,10 @@ no server.
 
 - **Accounts:** banks, wallets, cash, savings, investments, debts you owe and
   money you've lent, each with a live balance.
+  Put them in your own order, and leave any out of the total (an
+  investment, a savings pot you don't touch): they're still recorded, but
+  stay out of the total, the books and Records unless money moves to or from
+  an account that counts.
 - **Entries:** income, expenses and transfers, with a calculator keypad.
   Saving to PiggyVest is a transfer, never spending.
 - **Pay cycles** that start whenever your salary lands, not on a fixed date.
@@ -16,7 +20,13 @@ no server.
 - **Analysis:** gaining or losing each cycle, income vs spending over time,
   categories ranked.
 - **Budgets** per category per cycle, copied forward in one tap.
-- **Goals**, **investment gains/losses**, and a **plan** for the next cycle.
+- **Investments:** every holding (platform and type, as in the original)
+  with what you put in, what it's worth, the gain or loss and its return.
+  Update the value, record top-ups and withdrawals (made in your investment
+  app, or to and from one of your accounts), close a cashed-out holding
+  (keeping what it made), delete one added by mistake, and see how each one
+  has grown.
+- **Goals** and a **plan** for the next cycle.
 - **Backup / restore**, import from the original EveryDay Mo, and import of
   bank alerts and CSV statements.
 - **Settings:** theme, currency, and your own categories.

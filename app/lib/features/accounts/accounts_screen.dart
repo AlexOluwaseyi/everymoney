@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +54,22 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   Widget build(BuildContext context) {
     final accounts = ref.watch(accountsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Accounts'), actions: const [CycleButton()]),
+      appBar: AppBar(
+        title: const Text('Accounts'),
+        actions: [
+          IconButton(
+            tooltip: 'Reorder accounts',
+            icon: const Icon(Icons.swap_vert),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              showDragHandle: true,
+              builder: (_) => const ReorderAccounts(),
+            ),
+          ),
+          const CycleButton(),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'fab-accounts', // tabs stay alive, so each FAB needs its own tag
         tooltip: 'Add entry',
@@ -73,7 +89,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
             children: [
-              _TotalsCard(active),
+              _TotalsCard([for (final a in active) if (a.account.countInTotal) a]),
               const SizedBox(height: 16),
               if (list.isEmpty)
                 const EmptyHint(
@@ -83,11 +99,11 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 ),
               for (final a in own) _AccountCard(a),
               if (lent.isNotEmpty) ...[
-                _SectionHeader('Owed to you', total: lent),
+                _SectionHeader('Owed to you', total: [for (final a in lent) if (a.account.countInTotal) a]),
                 for (final a in lent) _AccountCard(a),
               ],
               if (debts.isNotEmpty) ...[
-                _SectionHeader('You owe', total: debts),
+                _SectionHeader('You owe', total: [for (final a in debts) if (a.account.countInTotal) a]),
                 for (final a in debts) _AccountCard(a),
               ],
               if (archived.isNotEmpty) ...[
@@ -186,7 +202,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-enum _Action { edit, archive, delete }
+enum _Action { edit, toggleTotal, archive, delete }
 
 class _AccountCard extends ConsumerWidget {
   const _AccountCard(this.item);
@@ -199,6 +215,8 @@ class _AccountCard extends ConsumerWidget {
     switch (action) {
       case _Action.edit:
         await showAccountForm(context, existing: a);
+      case _Action.toggleTotal:
+        await repo.update(a.id, AccountsCompanion(countInTotal: Value(!a.countInTotal)));
       case _Action.archive:
         await repo.setArchived(a.id, !a.archived);
       case _Action.delete:
@@ -236,8 +254,12 @@ class _AccountCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
     final a = item.account;
-    final sub = [if (a.institution != null && a.institution != a.name) a.institution!, a.kind.label].join(' · ');
-    return Card(
+    final sub = [
+      if (a.institution != null && a.institution != a.name) a.institution!,
+      a.kind.label,
+      if (!a.countInTotal && !a.archived) 'not in total',
+    ].join(' · ');
+    final card = Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -258,9 +280,93 @@ class _AccountCard extends ConsumerWidget {
               onSelected: (x) => _onAction(context, ref, x),
               itemBuilder: (_) => [
                 const PopupMenuItem(value: _Action.edit, child: Text('Edit')),
+                PopupMenuItem(
+                  value: _Action.toggleTotal,
+                  child: Text(a.countInTotal ? 'Leave out of total' : 'Count in total'),
+                ),
                 PopupMenuItem(value: _Action.archive, child: Text(a.archived ? 'Restore' : 'Archive')),
                 const PopupMenuItem(value: _Action.delete, child: Text('Delete')),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+    // Recorded but not counted: still here, just quieter. (Archived ones are
+    // already dimmed by their section.)
+    return a.countInTotal || a.archived ? card : Opacity(opacity: .6, child: card);
+  }
+}
+
+/// Drag accounts into the order you want them listed (here, in pickers and
+/// on Investments). Each drop is saved straight away.
+class ReorderAccounts extends ConsumerStatefulWidget {
+  const ReorderAccounts({super.key});
+
+  @override
+  ConsumerState<ReorderAccounts> createState() => _ReorderAccountsState();
+}
+
+class _ReorderAccountsState extends ConsumerState<ReorderAccounts> {
+  /// A local copy, so a drop moves at once instead of waiting for the database.
+  List<Account>? _order;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final order = _order ??= [
+      for (final a in ref.watch(accountsProvider).value ?? const <AccountWithBalance>[])
+        if (!a.account.archived) a.account,
+    ];
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text('Reorder accounts', style: t.textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Drag the handle to move an account.',
+                  style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            ),
+            Flexible(
+              // ReorderableListView does the dragging; we only keep the list
+              // in step and save it.
+              child: ReorderableListView(
+                shrinkWrap: true,
+                buildDefaultDragHandles: false,
+                // `to` already allows for the item leaving its old place.
+                onReorderItem: (from, to) {
+                  setState(() => order.insert(to, order.removeAt(from)));
+                  ref.read(accountRepositoryProvider).reorder([for (final a in order) a.id]);
+                },
+                children: [
+                  for (final (i, a) in order.indexed)
+                    ListTile(
+                      key: ValueKey(a.id),
+                      leading: AccountAvatar(a),
+                      title: Text(a.name),
+                      subtitle: Text(a.kind.label),
+                      trailing: ReorderableDragStartListener(
+                        index: i,
+                        child: Semantics(
+                          label: 'Drag to move ${a.name}',
+                          child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
             ),
           ],
         ),

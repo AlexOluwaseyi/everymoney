@@ -9,9 +9,21 @@ class EntryRepository {
   EntryRepository(this._db);
   final AppDatabase _db;
 
-  /// The entries that count in a period (see [Period] for the rules).
+  /// The entries that count in a period (see [Period] for the rules), for
+  /// Records, Analysis, Budgets and the plan. Left out:
+  /// - top-ups and withdrawals made outside the app (they're on the
+  ///   investment's own page; one to or from an account here is a transfer);
+  /// - anything touching only accounts that don't count in the total.
   Stream<List<EntryView>> watchPeriod(Period p) =>
-      watch(from: p.start, to: p.end, cycleId: p.cycleId, unpinnedOnly: true);
+      watch(from: p.start, to: p.end, cycleId: p.cycleId, unpinnedOnly: true).map((list) => [
+            for (final v in list)
+              if (countsInRecords(v)) v,
+          ]);
+
+  static bool countsInRecords(EntryView v) {
+    if (v.entry.kind == EntryKind.topUp || v.entry.kind == EntryKind.withdrawal) return false;
+    return v.account.countInTotal || (v.toAccount?.countInTotal ?? false);
+  }
 
   /// Entries in `[from, to)`, optionally only those touching one account,
   /// newest first, joined with their accounts and category.
@@ -78,7 +90,8 @@ class EntryRepository {
     if (isTransfer && (d.toAccountId == null || d.toAccountId == d.accountId)) {
       throw ArgumentError('A transfer needs two different accounts');
     }
-    if (!isTransfer && d.categoryId == null) throw ArgumentError('Pick a category');
+    final needsCategory = d.kind == EntryKind.income || d.kind == EntryKind.expense;
+    if (needsCategory && d.categoryId == null) throw ArgumentError('Pick a category');
     await _checkUnlocked(d.occurredAt);
     if (d.id != null) {
       final old = await getById(d.id!);
@@ -90,7 +103,7 @@ class EntryRepository {
       amount: Value(d.amount),
       accountId: Value(d.accountId),
       toAccountId: Value(isTransfer ? d.toAccountId : null),
-      categoryId: Value(isTransfer ? null : d.categoryId),
+      categoryId: Value(needsCategory ? d.categoryId : null),
       occurredAt: Value(d.occurredAt),
       note: Value(d.note.trim()),
       cycleId: Value(d.cycleId),

@@ -32,8 +32,30 @@ const institutions = <String, AccountKind>{
   'Bamboo': AccountKind.investment, 'Risevest': AccountKind.investment,
   'Trove': AccountKind.investment, 'Chaka': AccountKind.investment,
   'Pension (RSA)': AccountKind.investment,
+  'Stanbic IBTC Asset Management': AccountKind.investment,
+  'ARM Investment': AccountKind.investment, 'Meristem': AccountKind.investment,
+  'United Capital': AccountKind.investment, 'FBNQuest': AccountKind.investment,
+  'Afrinvest': AccountKind.investment,
+  'Chapel Hill Denham': AccountKind.investment,
+  'Vetiva': AccountKind.investment, 'Lotus Capital': AccountKind.investment,
+  'CardinalStone': AccountKind.investment, 'Binance': AccountKind.investment,
   // Lenders
   'Renmoney': AccountKind.debt, 'Branch': AccountKind.debt,
   'Aella': AccountKind.debt, 'QuickCheck': AccountKind.debt,
   'Easybuy': AccountKind.debt, 'Cooperative': AccountKind.debt,
 };
+
+/// The platform dropdown for investments, in the original app's order. You
+/// can also type one that isn't here; platforms already used are offered too.
+const investmentPlatforms = [
+  'Bamboo', 'Risevest', 'Trove', 'Chaka', 'Cowrywise', 'PiggyVest', //
+  'Stanbic IBTC Asset Management', 'ARM Investment', 'Meristem', 'United Capital',
+  'FBNQuest', 'Afrinvest', 'Chapel Hill Denham', 'Vetiva', 'Lotus Capital',
+  'CardinalStone', 'Binance', 'Pension (RSA)',
+];
+
+/// What an investment is, from the original app.
+const investmentTypes = [
+  'Stocks (NGX)', 'US stocks', 'Money market', 'Bonds / T-bills', 'Mutual fund', //
+  'Dollar fund', 'Savings app', 'Crypto', 'Real estate', 'Business', 'Other',
+];

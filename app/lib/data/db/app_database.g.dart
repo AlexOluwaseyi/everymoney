@@ -169,6 +169,32 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _investmentTypeMeta = const VerificationMeta(
+    'investmentType',
+  );
+  @override
+  late final GeneratedColumn<String> investmentType = GeneratedColumn<String>(
+    'investment_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countInTotalMeta = const VerificationMeta(
+    'countInTotal',
+  );
+  @override
+  late final GeneratedColumn<bool> countInTotal = GeneratedColumn<bool>(
+    'count_in_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("count_in_total" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -185,6 +211,8 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     sortOrder,
     goalTarget,
     goalDueAt,
+    investmentType,
+    countInTotal,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -285,6 +313,24 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         goalDueAt.isAcceptableOrUnknown(data['goal_due_at']!, _goalDueAtMeta),
       );
     }
+    if (data.containsKey('investment_type')) {
+      context.handle(
+        _investmentTypeMeta,
+        investmentType.isAcceptableOrUnknown(
+          data['investment_type']!,
+          _investmentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('count_in_total')) {
+      context.handle(
+        _countInTotalMeta,
+        countInTotal.isAcceptableOrUnknown(
+          data['count_in_total']!,
+          _countInTotalMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -352,6 +398,14 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}goal_due_at'],
       ),
+      investmentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}investment_type'],
+      ),
+      countInTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}count_in_total'],
+      )!,
     );
   }
 
@@ -387,6 +441,16 @@ class Account extends DataClass implements Insertable<Account> {
   /// optionally, by when. Null on ordinary accounts.
   final int? goalTarget;
   final DateTime? goalDueAt;
+
+  /// Investments only: what it is (stocks, T-bills, crypto…). The platform
+  /// it's held on is [institution].
+  final String? investmentType;
+
+  /// Off for accounts you record but don't count as your money (an
+  /// investment, a savings pot you leave alone): they stay out of the total,
+  /// the books, and Records/Analysis unless money moves to or from an
+  /// account that counts.
+  final bool countInTotal;
   const Account({
     required this.id,
     required this.createdAt,
@@ -402,6 +466,8 @@ class Account extends DataClass implements Insertable<Account> {
     required this.sortOrder,
     this.goalTarget,
     this.goalDueAt,
+    this.investmentType,
+    required this.countInTotal,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -430,6 +496,10 @@ class Account extends DataClass implements Insertable<Account> {
     if (!nullToAbsent || goalDueAt != null) {
       map['goal_due_at'] = Variable<DateTime>(goalDueAt);
     }
+    if (!nullToAbsent || investmentType != null) {
+      map['investment_type'] = Variable<String>(investmentType);
+    }
+    map['count_in_total'] = Variable<bool>(countInTotal);
     return map;
   }
 
@@ -457,6 +527,10 @@ class Account extends DataClass implements Insertable<Account> {
       goalDueAt: goalDueAt == null && nullToAbsent
           ? const Value.absent()
           : Value(goalDueAt),
+      investmentType: investmentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(investmentType),
+      countInTotal: Value(countInTotal),
     );
   }
 
@@ -482,6 +556,8 @@ class Account extends DataClass implements Insertable<Account> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       goalTarget: serializer.fromJson<int?>(json['goalTarget']),
       goalDueAt: serializer.fromJson<DateTime?>(json['goalDueAt']),
+      investmentType: serializer.fromJson<String?>(json['investmentType']),
+      countInTotal: serializer.fromJson<bool>(json['countInTotal']),
     );
   }
   @override
@@ -504,6 +580,8 @@ class Account extends DataClass implements Insertable<Account> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'goalTarget': serializer.toJson<int?>(goalTarget),
       'goalDueAt': serializer.toJson<DateTime?>(goalDueAt),
+      'investmentType': serializer.toJson<String?>(investmentType),
+      'countInTotal': serializer.toJson<bool>(countInTotal),
     };
   }
 
@@ -522,6 +600,8 @@ class Account extends DataClass implements Insertable<Account> {
     int? sortOrder,
     Value<int?> goalTarget = const Value.absent(),
     Value<DateTime?> goalDueAt = const Value.absent(),
+    Value<String?> investmentType = const Value.absent(),
+    bool? countInTotal,
   }) => Account(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -537,6 +617,10 @@ class Account extends DataClass implements Insertable<Account> {
     sortOrder: sortOrder ?? this.sortOrder,
     goalTarget: goalTarget.present ? goalTarget.value : this.goalTarget,
     goalDueAt: goalDueAt.present ? goalDueAt.value : this.goalDueAt,
+    investmentType: investmentType.present
+        ? investmentType.value
+        : this.investmentType,
+    countInTotal: countInTotal ?? this.countInTotal,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -562,6 +646,12 @@ class Account extends DataClass implements Insertable<Account> {
           ? data.goalTarget.value
           : this.goalTarget,
       goalDueAt: data.goalDueAt.present ? data.goalDueAt.value : this.goalDueAt,
+      investmentType: data.investmentType.present
+          ? data.investmentType.value
+          : this.investmentType,
+      countInTotal: data.countInTotal.present
+          ? data.countInTotal.value
+          : this.countInTotal,
     );
   }
 
@@ -581,7 +671,9 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('archived: $archived, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('goalTarget: $goalTarget, ')
-          ..write('goalDueAt: $goalDueAt')
+          ..write('goalDueAt: $goalDueAt, ')
+          ..write('investmentType: $investmentType, ')
+          ..write('countInTotal: $countInTotal')
           ..write(')'))
         .toString();
   }
@@ -602,6 +694,8 @@ class Account extends DataClass implements Insertable<Account> {
     sortOrder,
     goalTarget,
     goalDueAt,
+    investmentType,
+    countInTotal,
   );
   @override
   bool operator ==(Object other) =>
@@ -620,7 +714,9 @@ class Account extends DataClass implements Insertable<Account> {
           other.archived == this.archived &&
           other.sortOrder == this.sortOrder &&
           other.goalTarget == this.goalTarget &&
-          other.goalDueAt == this.goalDueAt);
+          other.goalDueAt == this.goalDueAt &&
+          other.investmentType == this.investmentType &&
+          other.countInTotal == this.countInTotal);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -638,6 +734,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<int> sortOrder;
   final Value<int?> goalTarget;
   final Value<DateTime?> goalDueAt;
+  final Value<String?> investmentType;
+  final Value<bool> countInTotal;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -654,6 +752,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.sortOrder = const Value.absent(),
     this.goalTarget = const Value.absent(),
     this.goalDueAt = const Value.absent(),
+    this.investmentType = const Value.absent(),
+    this.countInTotal = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -671,6 +771,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.sortOrder = const Value.absent(),
     this.goalTarget = const Value.absent(),
     this.goalDueAt = const Value.absent(),
+    this.investmentType = const Value.absent(),
+    this.countInTotal = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name),
        kind = Value(kind),
@@ -691,6 +793,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<int>? sortOrder,
     Expression<int>? goalTarget,
     Expression<DateTime>? goalDueAt,
+    Expression<String>? investmentType,
+    Expression<bool>? countInTotal,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -708,6 +812,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (goalTarget != null) 'goal_target': goalTarget,
       if (goalDueAt != null) 'goal_due_at': goalDueAt,
+      if (investmentType != null) 'investment_type': investmentType,
+      if (countInTotal != null) 'count_in_total': countInTotal,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -727,6 +833,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<int>? sortOrder,
     Value<int?>? goalTarget,
     Value<DateTime?>? goalDueAt,
+    Value<String?>? investmentType,
+    Value<bool>? countInTotal,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -744,6 +852,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       sortOrder: sortOrder ?? this.sortOrder,
       goalTarget: goalTarget ?? this.goalTarget,
       goalDueAt: goalDueAt ?? this.goalDueAt,
+      investmentType: investmentType ?? this.investmentType,
+      countInTotal: countInTotal ?? this.countInTotal,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -795,6 +905,12 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (goalDueAt.present) {
       map['goal_due_at'] = Variable<DateTime>(goalDueAt.value);
     }
+    if (investmentType.present) {
+      map['investment_type'] = Variable<String>(investmentType.value);
+    }
+    if (countInTotal.present) {
+      map['count_in_total'] = Variable<bool>(countInTotal.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -818,6 +934,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('sortOrder: $sortOrder, ')
           ..write('goalTarget: $goalTarget, ')
           ..write('goalDueAt: $goalDueAt, ')
+          ..write('investmentType: $investmentType, ')
+          ..write('countInTotal: $countInTotal, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3353,6 +3471,8 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<int> sortOrder,
   Value<int?> goalTarget,
   Value<DateTime?> goalDueAt,
+  Value<String?> investmentType,
+  Value<bool> countInTotal,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -3370,6 +3490,8 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int> sortOrder,
   Value<int?> goalTarget,
   Value<DateTime?> goalDueAt,
+  Value<String?> investmentType,
+  Value<bool> countInTotal,
   Value<int> rowid,
 });
 
@@ -3492,6 +3614,16 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<DateTime> get goalDueAt => $composableBuilder(
     column: $table.goalDueAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get investmentType => $composableBuilder(
+    column: $table.investmentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countInTotal => $composableBuilder(
+    column: $table.countInTotal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3624,6 +3756,16 @@ class $$AccountsTableOrderingComposer
     column: $table.goalDueAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get investmentType => $composableBuilder(
+    column: $table.investmentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get countInTotal => $composableBuilder(
+    column: $table.countInTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -3684,6 +3826,16 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get goalDueAt =>
       $composableBuilder(column: $table.goalDueAt, builder: (column) => column);
+
+  GeneratedColumn<String> get investmentType => $composableBuilder(
+    column: $table.investmentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get countInTotal => $composableBuilder(
+    column: $table.countInTotal,
+    builder: (column) => column,
+  );
 
   Expression<T> outgoingEntries<T extends Object>(
     Expression<T> Function($$EntriesTableAnnotationComposer a) f,
@@ -3778,6 +3930,8 @@ class $$AccountsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int?> goalTarget = const Value.absent(),
                 Value<DateTime?> goalDueAt = const Value.absent(),
+                Value<String?> investmentType = const Value.absent(),
+                Value<bool> countInTotal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -3794,6 +3948,8 @@ class $$AccountsTableTableManager
                 sortOrder: sortOrder,
                 goalTarget: goalTarget,
                 goalDueAt: goalDueAt,
+                investmentType: investmentType,
+                countInTotal: countInTotal,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3812,6 +3968,8 @@ class $$AccountsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int?> goalTarget = const Value.absent(),
                 Value<DateTime?> goalDueAt = const Value.absent(),
+                Value<String?> investmentType = const Value.absent(),
+                Value<bool> countInTotal = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -3828,6 +3986,8 @@ class $$AccountsTableTableManager
                 sortOrder: sortOrder,
                 goalTarget: goalTarget,
                 goalDueAt: goalDueAt,
+                investmentType: investmentType,
+                countInTotal: countInTotal,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

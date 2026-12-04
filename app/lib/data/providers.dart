@@ -70,6 +70,7 @@ final cyclesProvider = StreamProvider<List<Cycle>>((ref) => ref.watch(cycleRepos
 final rawEntriesProvider = StreamProvider<List<Entry>>((ref) => ref.watch(entryRepositoryProvider).watchAllRaw());
 
 /// The books for a period, recomputed whenever an entry or account changes.
+/// Only accounts that count in the total are in the books.
 /// It combines two streams, so it returns an AsyncValue itself: loading until
 /// both have data.
 final ledgerProvider = Provider.family<AsyncValue<PeriodLedger>, Period>((ref, p) {
@@ -79,7 +80,8 @@ final ledgerProvider = Provider.family<AsyncValue<PeriodLedger>, Period>((ref, p
   if (entries.hasError) return AsyncError(entries.error!, entries.stackTrace!);
   final a = accounts.value, e = entries.value;
   if (a == null || e == null) return const AsyncLoading();
-  return AsyncData(computeLedger(accounts: [for (final x in a) x.account], entries: e, start: p.start, end: p.end));
+  return AsyncData(computeLedger(
+      accounts: [for (final x in a) if (x.account.countInTotal) x.account], entries: e, start: p.start, end: p.end));
 });
 
 final earliestEntryProvider = StreamProvider<DateTime?>((ref) => ref.watch(entryRepositoryProvider).watchEarliest());

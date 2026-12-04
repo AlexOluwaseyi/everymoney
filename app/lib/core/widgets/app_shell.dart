@@ -24,7 +24,12 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
-  void _go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  /// Tabs remember where you were (an account's page stays open while you
+  /// check Records), and tapping the tab you're on goes back to its start.
+  /// More is a menu, though: it always opens at the menu, not at the last
+  /// page you opened from it.
+  void _go(int i) =>
+      shell.goBranch(i, initialLocation: i == shell.currentIndex || _dests[i].label == 'More');
 
   @override
   Widget build(BuildContext context) {

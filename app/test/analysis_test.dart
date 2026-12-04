@@ -8,7 +8,7 @@ var _n = 0;
 
 Account acct(String name, AccountKind kind) => Account(
     id: name, name: name, kind: kind, openingBalance: 0, openingAt: t, colorValue: 0,
-    archived: false, sortOrder: 0, createdAt: t, updatedAt: t);
+    archived: false, countInTotal: true, sortOrder: 0, createdAt: t, updatedAt: t);
 
 Category cat(String name, CategoryKind kind) => Category(
     id: name, name: name, kind: kind, iconKey: '', colorValue: 0, archived: false, sortOrder: 0, createdAt: t, updatedAt: t);
