@@ -147,6 +147,28 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _goalTargetMeta = const VerificationMeta(
+    'goalTarget',
+  );
+  @override
+  late final GeneratedColumn<int> goalTarget = GeneratedColumn<int>(
+    'goal_target',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _goalDueAtMeta = const VerificationMeta(
+    'goalDueAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> goalDueAt = GeneratedColumn<DateTime>(
+    'goal_due_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -161,6 +183,8 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     colorValue,
     archived,
     sortOrder,
+    goalTarget,
+    goalDueAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -249,6 +273,18 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('goal_target')) {
+      context.handle(
+        _goalTargetMeta,
+        goalTarget.isAcceptableOrUnknown(data['goal_target']!, _goalTargetMeta),
+      );
+    }
+    if (data.containsKey('goal_due_at')) {
+      context.handle(
+        _goalDueAtMeta,
+        goalDueAt.isAcceptableOrUnknown(data['goal_due_at']!, _goalDueAtMeta),
+      );
+    }
     return context;
   }
 
@@ -308,6 +344,14 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      goalTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_target'],
+      ),
+      goalDueAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}goal_due_at'],
+      ),
     );
   }
 
@@ -338,6 +382,11 @@ class Account extends DataClass implements Insertable<Account> {
   final int colorValue;
   final bool archived;
   final int sortOrder;
+
+  /// A savings goal: the amount this account should reach (kobo) and,
+  /// optionally, by when. Null on ordinary accounts.
+  final int? goalTarget;
+  final DateTime? goalDueAt;
   const Account({
     required this.id,
     required this.createdAt,
@@ -351,6 +400,8 @@ class Account extends DataClass implements Insertable<Account> {
     required this.colorValue,
     required this.archived,
     required this.sortOrder,
+    this.goalTarget,
+    this.goalDueAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -373,6 +424,12 @@ class Account extends DataClass implements Insertable<Account> {
     map['color_value'] = Variable<int>(colorValue);
     map['archived'] = Variable<bool>(archived);
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || goalTarget != null) {
+      map['goal_target'] = Variable<int>(goalTarget);
+    }
+    if (!nullToAbsent || goalDueAt != null) {
+      map['goal_due_at'] = Variable<DateTime>(goalDueAt);
+    }
     return map;
   }
 
@@ -394,6 +451,12 @@ class Account extends DataClass implements Insertable<Account> {
       colorValue: Value(colorValue),
       archived: Value(archived),
       sortOrder: Value(sortOrder),
+      goalTarget: goalTarget == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalTarget),
+      goalDueAt: goalDueAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalDueAt),
     );
   }
 
@@ -417,6 +480,8 @@ class Account extends DataClass implements Insertable<Account> {
       colorValue: serializer.fromJson<int>(json['colorValue']),
       archived: serializer.fromJson<bool>(json['archived']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      goalTarget: serializer.fromJson<int?>(json['goalTarget']),
+      goalDueAt: serializer.fromJson<DateTime?>(json['goalDueAt']),
     );
   }
   @override
@@ -437,6 +502,8 @@ class Account extends DataClass implements Insertable<Account> {
       'colorValue': serializer.toJson<int>(colorValue),
       'archived': serializer.toJson<bool>(archived),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'goalTarget': serializer.toJson<int?>(goalTarget),
+      'goalDueAt': serializer.toJson<DateTime?>(goalDueAt),
     };
   }
 
@@ -453,6 +520,8 @@ class Account extends DataClass implements Insertable<Account> {
     int? colorValue,
     bool? archived,
     int? sortOrder,
+    Value<int?> goalTarget = const Value.absent(),
+    Value<DateTime?> goalDueAt = const Value.absent(),
   }) => Account(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -466,6 +535,8 @@ class Account extends DataClass implements Insertable<Account> {
     colorValue: colorValue ?? this.colorValue,
     archived: archived ?? this.archived,
     sortOrder: sortOrder ?? this.sortOrder,
+    goalTarget: goalTarget.present ? goalTarget.value : this.goalTarget,
+    goalDueAt: goalDueAt.present ? goalDueAt.value : this.goalDueAt,
   );
   Account copyWithCompanion(AccountsCompanion data) {
     return Account(
@@ -487,6 +558,10 @@ class Account extends DataClass implements Insertable<Account> {
           : this.colorValue,
       archived: data.archived.present ? data.archived.value : this.archived,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      goalTarget: data.goalTarget.present
+          ? data.goalTarget.value
+          : this.goalTarget,
+      goalDueAt: data.goalDueAt.present ? data.goalDueAt.value : this.goalDueAt,
     );
   }
 
@@ -504,7 +579,9 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('openingAt: $openingAt, ')
           ..write('colorValue: $colorValue, ')
           ..write('archived: $archived, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('goalTarget: $goalTarget, ')
+          ..write('goalDueAt: $goalDueAt')
           ..write(')'))
         .toString();
   }
@@ -523,6 +600,8 @@ class Account extends DataClass implements Insertable<Account> {
     colorValue,
     archived,
     sortOrder,
+    goalTarget,
+    goalDueAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -539,7 +618,9 @@ class Account extends DataClass implements Insertable<Account> {
           other.openingAt == this.openingAt &&
           other.colorValue == this.colorValue &&
           other.archived == this.archived &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.goalTarget == this.goalTarget &&
+          other.goalDueAt == this.goalDueAt);
 }
 
 class AccountsCompanion extends UpdateCompanion<Account> {
@@ -555,6 +636,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<int> colorValue;
   final Value<bool> archived;
   final Value<int> sortOrder;
+  final Value<int?> goalTarget;
+  final Value<DateTime?> goalDueAt;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -569,6 +652,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.colorValue = const Value.absent(),
     this.archived = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.goalTarget = const Value.absent(),
+    this.goalDueAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -584,6 +669,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     required int colorValue,
     this.archived = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.goalTarget = const Value.absent(),
+    this.goalDueAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : name = Value(name),
        kind = Value(kind),
@@ -602,6 +689,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<int>? colorValue,
     Expression<bool>? archived,
     Expression<int>? sortOrder,
+    Expression<int>? goalTarget,
+    Expression<DateTime>? goalDueAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -617,6 +706,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (colorValue != null) 'color_value': colorValue,
       if (archived != null) 'archived': archived,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (goalTarget != null) 'goal_target': goalTarget,
+      if (goalDueAt != null) 'goal_due_at': goalDueAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -634,6 +725,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<int>? colorValue,
     Value<bool>? archived,
     Value<int>? sortOrder,
+    Value<int?>? goalTarget,
+    Value<DateTime?>? goalDueAt,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -649,6 +742,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       colorValue: colorValue ?? this.colorValue,
       archived: archived ?? this.archived,
       sortOrder: sortOrder ?? this.sortOrder,
+      goalTarget: goalTarget ?? this.goalTarget,
+      goalDueAt: goalDueAt ?? this.goalDueAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -694,6 +789,12 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (goalTarget.present) {
+      map['goal_target'] = Variable<int>(goalTarget.value);
+    }
+    if (goalDueAt.present) {
+      map['goal_due_at'] = Variable<DateTime>(goalDueAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -715,6 +816,8 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('colorValue: $colorValue, ')
           ..write('archived: $archived, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('goalTarget: $goalTarget, ')
+          ..write('goalDueAt: $goalDueAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3248,6 +3351,8 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   required int colorValue,
   Value<bool> archived,
   Value<int> sortOrder,
+  Value<int?> goalTarget,
+  Value<DateTime?> goalDueAt,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -3263,6 +3368,8 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<int> colorValue,
   Value<bool> archived,
   Value<int> sortOrder,
+  Value<int?> goalTarget,
+  Value<DateTime?> goalDueAt,
   Value<int> rowid,
 });
 
@@ -3375,6 +3482,16 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalTarget => $composableBuilder(
+    column: $table.goalTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get goalDueAt => $composableBuilder(
+    column: $table.goalDueAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3497,6 +3614,16 @@ class $$AccountsTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get goalTarget => $composableBuilder(
+    column: $table.goalTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get goalDueAt => $composableBuilder(
+    column: $table.goalDueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -3549,6 +3676,14 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get goalTarget => $composableBuilder(
+    column: $table.goalTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get goalDueAt =>
+      $composableBuilder(column: $table.goalDueAt, builder: (column) => column);
 
   Expression<T> outgoingEntries<T extends Object>(
     Expression<T> Function($$EntriesTableAnnotationComposer a) f,
@@ -3641,6 +3776,8 @@ class $$AccountsTableTableManager
                 Value<int> colorValue = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<int?> goalTarget = const Value.absent(),
+                Value<DateTime?> goalDueAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -3655,6 +3792,8 @@ class $$AccountsTableTableManager
                 colorValue: colorValue,
                 archived: archived,
                 sortOrder: sortOrder,
+                goalTarget: goalTarget,
+                goalDueAt: goalDueAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3671,6 +3810,8 @@ class $$AccountsTableTableManager
                 required int colorValue,
                 Value<bool> archived = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<int?> goalTarget = const Value.absent(),
+                Value<DateTime?> goalDueAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -3685,6 +3826,8 @@ class $$AccountsTableTableManager
                 colorValue: colorValue,
                 archived: archived,
                 sortOrder: sortOrder,
+                goalTarget: goalTarget,
+                goalDueAt: goalDueAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

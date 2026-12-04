@@ -33,9 +33,9 @@ class AppDatabase extends _$AppDatabase {
   /// Bump this whenever the tables change, then run
   /// `dart run drift_dev make-migrations` and add a step to [migration].
   ///
-  /// History: 1 = first release. 2 = budgets.
+  /// History: 1 = first release. 2 = budgets. 3 = savings goals on accounts.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,11 @@ class AppDatabase extends _$AppDatabase {
           from1To2: (m, schema) async {
             await m.createTable(schema.budgets);
             await m.createIndex(schema.budgetsPeriod);
+          },
+          // New nullable columns: existing accounts simply have no goal.
+          from2To3: (m, schema) async {
+            await m.addColumn(schema.accounts, schema.accounts.goalTarget);
+            await m.addColumn(schema.accounts, schema.accounts.goalDueAt);
           },
         ),
         beforeOpen: (details) async {

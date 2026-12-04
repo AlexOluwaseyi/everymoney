@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/cycles.dart';
 import 'db/app_database.dart';
 import 'models.dart';
+import 'investments.dart';
 import 'ledger.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/books_repository.dart';
@@ -24,8 +25,10 @@ final categoryRepositoryProvider = Provider((ref) => CategoryRepository(ref.watc
 final accountRepositoryProvider = Provider((ref) => AccountRepository(ref.watch(databaseProvider)));
 final entryRepositoryProvider = Provider((ref) => EntryRepository(ref.watch(databaseProvider)));
 final prefsRepositoryProvider = Provider((ref) => PrefsRepository(ref.watch(databaseProvider)));
+final prefsProvider = StreamProvider<Map<String, String>>((ref) => ref.watch(prefsRepositoryProvider).watchAll());
 final cycleRepositoryProvider = Provider((ref) => CycleRepository(ref.watch(databaseProvider)));
 final booksRepositoryProvider = Provider((ref) => BooksRepository(ref.watch(databaseProvider)));
+final investmentRepositoryProvider = Provider((ref) => InvestmentRepository(ref.watch(databaseProvider)));
 final budgetRepositoryProvider = Provider((ref) => BudgetRepository(ref.watch(databaseProvider)));
 
 /// Limits for one period, by its budget key (see `budgetKeyOf`).

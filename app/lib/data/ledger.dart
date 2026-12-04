@@ -28,15 +28,18 @@ class PeriodLedger {
   int spent = 0;
   int adjustmentsIn = 0;
   int adjustmentsOut = 0;
+  int gains = 0;
+  int losses = 0;
 
   int get bf => accounts.fold(0, (s, a) => s + a.bf);
   int get cf => accounts.fold(0, (s, a) => s + a.cf);
   int get adjustmentsNet => adjustmentsIn - adjustmentsOut;
+  int get valueChangeNet => gains - losses;
 
   /// Transfers move money between your own accounts, so across all accounts
   /// they cancel out. That is why this identity always holds:
-  /// c/f = b/f + income − spent ± balance checks.
-  int get cfFromFlows => bf + income - spent + adjustmentsNet;
+  /// c/f = b/f + income − spent ± balance checks ± investment value.
+  int get cfFromFlows => bf + income - spent + adjustmentsNet + valueChangeNet;
 }
 
 /// Works out the books for `[start, end)`. A null [start] means "from the
@@ -89,9 +92,9 @@ PeriodLedger computeLedger({
     if (e.deletedAt != null) continue;
     final t = e.occurredAt, a = e.amount;
     switch (e.kind) {
-      case EntryKind.income || EntryKind.adjustmentIn:
+      case EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain:
         apply(e.accountId, a, t);
-      case EntryKind.expense || EntryKind.adjustmentOut:
+      case EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss:
         apply(e.accountId, -a, t);
       case EntryKind.transfer:
         apply(e.accountId, -a, t);
@@ -108,6 +111,10 @@ PeriodLedger computeLedger({
           ledger.adjustmentsIn += a;
         case EntryKind.adjustmentOut:
           ledger.adjustmentsOut += a;
+        case EntryKind.gain:
+          ledger.gains += a;
+        case EntryKind.loss:
+          ledger.losses += a;
         case EntryKind.transfer:
           break;
       }

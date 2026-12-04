@@ -9,6 +9,7 @@ class Verdict {
     required this.adjustmentsNet,
     required this.savedNet,
     required this.entryCount,
+    this.investmentChange = 0,
   });
 
   final int income;
@@ -23,6 +24,10 @@ class Verdict {
   final int savedNet;
   final int entryCount;
 
+  /// Investments going up (or down) in value. Shown beside the verdict, not
+  /// in it: a market move isn't money you earned or spent this cycle.
+  final int investmentChange;
+
   /// What you kept: positive means gaining.
   int get net => income - spent + adjustmentsNet;
   bool get gaining => net >= 0;
@@ -35,7 +40,7 @@ class Verdict {
 const _stash = {AccountKind.savings, AccountKind.investment};
 
 Verdict verdictOf(List<EntryView> entries) {
-  var income = 0, spent = 0, adj = 0, saved = 0;
+  var income = 0, spent = 0, adj = 0, saved = 0, value = 0;
   for (final v in entries) {
     final e = v.entry;
     switch (e.kind) {
@@ -47,6 +52,10 @@ Verdict verdictOf(List<EntryView> entries) {
         adj += e.amount;
       case EntryKind.adjustmentOut:
         adj -= e.amount;
+      case EntryKind.gain:
+        value += e.amount;
+      case EntryKind.loss:
+        value -= e.amount;
       case EntryKind.transfer:
         final fromStash = _stash.contains(v.account.kind);
         final toStash = v.toAccount != null && _stash.contains(v.toAccount!.kind);
@@ -54,7 +63,14 @@ Verdict verdictOf(List<EntryView> entries) {
         if (fromStash && !toStash) saved -= e.amount;
     }
   }
-  return Verdict(income: income, spent: spent, adjustmentsNet: adj, savedNet: saved, entryCount: entries.length);
+  return Verdict(
+    income: income,
+    spent: spent,
+    adjustmentsNet: adj,
+    savedNet: saved,
+    investmentChange: value,
+    entryCount: entries.length,
+  );
 }
 
 class CategoryTotal {

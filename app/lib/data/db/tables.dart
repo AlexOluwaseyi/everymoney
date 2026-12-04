@@ -39,9 +39,20 @@ enum EntryKind {
   expense,
   transfer,
   adjustmentIn,
-  adjustmentOut;
+  adjustmentOut,
+
+  /// An investment went up or down in value ("Update value"). It changes the
+  /// account's balance but isn't income or spending, so it doesn't decide
+  /// whether you gained or lost in a cycle; it's reported separately.
+  gain,
+  loss;
 
   bool get isAdjustment => this == adjustmentIn || this == adjustmentOut;
+  bool get isValueChange => this == gain || this == loss;
+
+  /// Made by the app (balance checks, value updates), not typed in the
+  /// entry editor. They can only be removed.
+  bool get isSystem => isAdjustment || isValueChange;
 }
 
 /// Columns every synced table shares. They are not needed while data lives
@@ -75,6 +86,11 @@ class Accounts extends Table with SyncColumns {
   IntColumn get colorValue => integer()();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// A savings goal: the amount this account should reach (kobo) and,
+  /// optionally, by when. Null on ordinary accounts.
+  IntColumn get goalTarget => integer().nullable()();
+  DateTimeColumn get goalDueAt => dateTime().nullable()();
 }
 
 class Categories extends Table with SyncColumns {

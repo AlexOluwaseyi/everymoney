@@ -29,6 +29,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _balance;
+  late final TextEditingController _goal;
+  DateTime? _goalDue;
   String? _institution;
   AccountKind _kind = AccountKind.bank;
   late int _color;
@@ -51,6 +53,9 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final shown = _kind.isDebt ? -opening : opening;
     _balance = TextEditingController(text: a == null ? '' : (shown / 100).toStringAsFixed(shown % 100 == 0 ? 0 : 2));
     _asOf = a?.openingAt;
+    final g = a?.goalTarget;
+    _goal = TextEditingController(text: g == null ? '' : (g / 100).toStringAsFixed(g % 100 == 0 ? 0 : 2));
+    _goalDue = a?.goalDueAt;
     _color = a?.colorValue ?? accountColors[DateTime.now().millisecond % accountColors.length];
   }
 
@@ -58,6 +63,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
   void dispose() {
     _name.dispose();
     _balance.dispose();
+    _goal.dispose();
     super.dispose();
   }
 
@@ -80,6 +86,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
       AccountKind.lent => typed.abs(),
       _ => typed,
     };
+    // Only savings and investment accounts carry a goal.
+    final canHaveGoal = _kind == AccountKind.savings || _kind == AccountKind.investment;
+    final goal = canHaveGoal ? Money.parse(_goal.text) : null;
+    final goalTarget = goal != null && goal > 0 ? goal : null;
+    final goalDue = goalTarget == null ? null : _goalDue;
     final repo = ref.read(accountRepositoryProvider);
     final name = _name.text.trim();
     final inst = (_institution?.trim().isEmpty ?? true) ? null : _institution!.trim();
@@ -94,6 +105,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
           openingBalance: Value(opening),
           openingAt: Value(_asOf ?? widget.existing!.openingAt),
           colorValue: Value(_color),
+          goalTarget: Value(goalTarget),
+          goalDueAt: Value(goalDue),
         ),
       );
     } else {
@@ -104,6 +117,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         openingBalance: opening,
         openingAt: _asOf ?? DateTime.now(),
         colorValue: _color,
+        goalTarget: goalTarget,
+        goalDueAt: goalDue,
       );
     }
     if (mounted) Navigator.pop(context);
@@ -198,6 +213,46 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 subtitle: const Text('Entries from this point on are added to it'),
                 trailing: TextButton(onPressed: _pickAsOf, child: const Text('Change')),
               ),
+              if (_kind == AccountKind.savings || _kind == AccountKind.investment) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _goal,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Saving towards a goal? (optional)',
+                    hintText: 'e.g. 1,800,000 for next year’s rent',
+                    prefixText: '₦ ',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty || Money.parse(v) != null) ? null : 'Enter a number',
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.flag_outlined),
+                  title: Text(_goalDue == null ? 'No target date' : 'Reach it by ${fmtDate(_goalDue!)}'),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (_goalDue != null)
+                      IconButton(
+                        tooltip: 'Clear date',
+                        onPressed: () => setState(() => _goalDue = null),
+                        icon: const Icon(Icons.close),
+                      ),
+                    TextButton(
+                      onPressed: () async {
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate: _goalDue ?? DateTime.now().add(const Duration(days: 180)),
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime(2100),
+                          helpText: 'Reach the goal by',
+                        );
+                        if (d != null) setState(() => _goalDue = d);
+                      },
+                      child: Text(_goalDue == null ? 'Set date' : 'Change'),
+                    ),
+                  ]),
+                ),
+              ],
               const SizedBox(height: 8),
               Text('Colour', style: t.textTheme.labelLarge),
               const SizedBox(height: 8),

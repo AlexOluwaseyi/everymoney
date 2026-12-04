@@ -21,8 +21,8 @@ class EntryView {
   int signedAmount({String? accountId}) {
     final a = entry.amount;
     return switch (entry.kind) {
-      EntryKind.income || EntryKind.adjustmentIn => a,
-      EntryKind.expense || EntryKind.adjustmentOut => -a,
+      EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain => a,
+      EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss => -a,
       EntryKind.transfer when accountId == null => 0,
       EntryKind.transfer => entry.toAccountId == accountId ? a : -a,
     };
@@ -75,7 +75,11 @@ class PeriodTotals {
           i += v.entry.amount;
         case EntryKind.expense:
           e += v.entry.amount;
-        case EntryKind.transfer || EntryKind.adjustmentIn || EntryKind.adjustmentOut:
+        case EntryKind.transfer ||
+              EntryKind.adjustmentIn ||
+              EntryKind.adjustmentOut ||
+              EntryKind.gain ||
+              EntryKind.loss:
           break;
       }
     }

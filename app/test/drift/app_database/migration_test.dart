@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -74,6 +75,27 @@ void main() {
         await newDb.into(newDb.budgets).insert(v2.BudgetsCompanion.insert(
             id: 'b1', createdAt: t, updatedAt: t, categoryId: 'food', periodKey: 'cycle:c1', limitAmount: 5000000));
         expect(await newDb.select(newDb.budgets).get(), hasLength(1));
+      },
+    );
+  });
+
+  // Accounts gained two goal columns; existing accounts keep everything and
+  // simply have no goal.
+  test('migration from v2 to v3 keeps accounts, with no goal set', () async {
+    const t = 1795000000;
+    const account = v2.AccountsData(
+        id: 'acc', createdAt: t, updatedAt: t, name: 'PiggyVest', kind: 'savings',
+        openingBalance: 70000000, openingAt: t, colorValue: 0xFFDB2777, archived: 0, sortOrder: 0);
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) => batch.insert(oldDb.accounts, account),
+      validateItems: (newDb) async {
+        final a = await newDb.select(newDb.accounts).getSingle();
+        expect((a.name, a.openingBalance, a.goalTarget, a.goalDueAt), ('PiggyVest', 70000000, null, null));
       },
     );
   });

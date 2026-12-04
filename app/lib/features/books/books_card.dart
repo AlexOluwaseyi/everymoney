@@ -155,6 +155,13 @@ class _BooksCardState extends ConsumerState<BooksCard> {
                           ? money.expense
                           : money.income,
                     ),
+                  if (ledger.valueChangeNet != 0)
+                    line(
+                      '± Investment value',
+                      ledger.valueChangeNet,
+                      signed: true,
+                      color: ledger.valueChangeNet < 0 ? money.expense : money.income,
+                    ),
                   const Divider(height: 12),
                   line(
                     running

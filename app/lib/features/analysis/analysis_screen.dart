@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_colors.dart';
@@ -44,6 +45,16 @@ class AnalysisScreen extends ConsumerWidget {
             _VerdictCard(verdictOf(entries), unit: nav.unit),
             if (nav.recent.length >= 2) ...[const SizedBox(height: 12), _TrendCard(nav: nav)],
             const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_note_outlined),
+                title: Text('Plan the next ${nav.unit}'),
+                subtitle: const Text('Will your money last? See it before it happens.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.go('/analysis/plan'),
+              ),
+            ),
+            const SizedBox(height: 12),
             _BreakdownCard(entries: entries),
           ],
         ],
@@ -69,6 +80,9 @@ class _VerdictCard extends StatelessWidget {
     final sentences = <String>[
       if (v.isEmpty) 'Nothing recorded this $unit yet.',
       if (!v.isEmpty) 'You brought in ${Money.format(v.income)} and spent ${Money.format(v.spent)}.',
+      if (v.investmentChange != 0)
+        'Your investments ${v.investmentChange > 0 ? 'went up' : 'went down'} ${Money.format(v.investmentChange.abs())} '
+            '(not counted above: market moves aren’t income or spending).',
       if (v.adjustmentsNet != 0)
         'Balance checks found ${Money.format(v.adjustmentsNet.abs())} ${v.adjustmentsNet < 0 ? 'of unrecorded spending' : 'more than recorded'}.',
       if (v.savedNet > 0) '${Money.format(v.savedNet)} went into savings and investments.',

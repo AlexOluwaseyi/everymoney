@@ -31,6 +31,13 @@ class MoreScreen extends ConsumerWidget {
             onTap: () => context.go('/more/cycles'),
           ),
           ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: const Text('Goals'),
+            subtitle: const Text('Save towards a target, cycle by cycle'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/more/goals'),
+          ),
+          ListTile(
             leading: const Icon(Icons.sell_outlined),
             title: const Text('Categories'),
             trailing: const Icon(Icons.chevron_right),

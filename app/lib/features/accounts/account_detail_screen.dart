@@ -4,9 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../data/db/app_database.dart';
 import '../../data/providers.dart';
 import '../entries/entry_list.dart';
 import '../entries/new_entry.dart';
+import '../../data/goals.dart';
+import '../goals/goals_screen.dart';
+import '../investments/investment_card.dart';
 import 'account_form.dart';
 import 'account_style.dart';
 
@@ -87,6 +91,19 @@ class AccountDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
+          if (a.kind == AccountKind.investment)
+            SliverToBoxAdapter(child: InvestmentCard(account: a, balance: item.balance)),
+          if (a.goalTarget != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: GoalCard(
+                  item: item,
+                  unit: (ref.watch(cyclesProvider).value ?? const []).isEmpty ? 'month' : 'cycle',
+                  periodDays: averagePeriodDays(ref.watch(cyclesProvider).value ?? const []),
+                ),
+              ),
+            ),
           ...entries.when(
             loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
             error: (e, _) => [SliverToBoxAdapter(child: Text('$e'))],

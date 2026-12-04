@@ -70,14 +70,14 @@ class EntryTile extends ConsumerWidget {
   final EntryView view;
   final String? forAccountId;
 
-  /// Balance checks aren't edited like normal entries (they have no
-  /// category); they can only be removed.
-  Future<void> _openAdjustment(BuildContext context, WidgetRef ref) async {
+  /// Balance checks and value updates aren't edited like normal entries
+  /// (they have no category); they can only be removed.
+  Future<void> _openSystemEntry(BuildContext context, WidgetRef ref, String title) async {
     final e = view.entry;
     final remove = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Balance check'),
+        title: Text(title),
         content: Text('${Money.format(view.signedAmount(), signed: true)} on ${view.account.name}.\n\n${e.note}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Close')),
@@ -101,9 +101,10 @@ class EntryTile extends ConsumerWidget {
     final e = view.entry;
     final isTransfer = e.kind == EntryKind.transfer;
 
-    final isAdjustment = e.kind.isAdjustment;
-    final (Color color, IconData icon, String title) = isAdjustment
+    final (Color color, IconData icon, String title) = e.kind.isAdjustment
         ? (t.colorScheme.outline, Icons.balance, 'Balance check')
+        : e.kind.isValueChange
+        ? (t.colorScheme.outline, e.kind == EntryKind.gain ? Icons.trending_up : Icons.trending_down, 'Value change')
         : isTransfer
         ? (money.transfer, Icons.swap_horiz, 'Transfer')
         : (
@@ -127,7 +128,7 @@ class EntryTile extends ConsumerWidget {
     }
 
     return ListTile(
-      onTap: () => isAdjustment ? _openAdjustment(context, ref) : context.push('/entry/${e.id}'),
+      onTap: () => e.kind.isSystem ? _openSystemEntry(context, ref, title) : context.push('/entry/${e.id}'),
       leading: CircleAvatar(backgroundColor: color, foregroundColor: Colors.white, child: Icon(icon, size: 20)),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
