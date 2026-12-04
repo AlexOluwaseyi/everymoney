@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +10,15 @@ import 'core/theme.dart';
 import 'data/providers.dart';
 
 void main() {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Keep the loading screen up until the database has answered (see
+  // EverydayMoApp), instead of showing a spinner on every tab. On the web the
+  // first visit downloads SQLite before that, which can take a few seconds.
+  // Flutter still builds the app underneath; it just doesn't show it yet.
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
+  // Never leave anyone stuck on it, even if the database can't open.
+  Timer(const Duration(seconds: 30), FlutterNativeSplash.remove);
+
   // ProviderScope is where Riverpod keeps every provider's state. It must
   // wrap the whole app.
   runApp(const ProviderScope(child: EverydayMoApp()));
@@ -19,6 +31,11 @@ class EverydayMoApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Settings are the first thing read from the database, so once they
+    // arrive (or fail) the database is ready: the loading screen can go.
+    ref.listen(prefsProvider, (_, next) {
+      if (!next.isLoading) FlutterNativeSplash.remove();
+    });
     final prefs = ref.watch(prefsProvider).value ?? const {};
     final currency = prefs['currency'] ?? 'NGN';
     Money.currency = currency;
