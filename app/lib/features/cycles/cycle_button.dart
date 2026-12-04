@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/cycles.dart';
 import '../../core/dates.dart';
 import '../../data/providers.dart';
-import '../records/records_screen.dart';
+import '../period/period_nav.dart';
 import 'start_cycle.dart';
 
 /// The running cycle at a glance ("Day 9"), in every tab's app bar. Tapping

@@ -4,6 +4,7 @@ import 'package:everyday_mo/data/db/app_database.dart';
 import 'package:everyday_mo/data/models.dart';
 import 'package:everyday_mo/data/repositories/cycle_repository.dart';
 import 'package:everyday_mo/data/repositories/entry_repository.dart';
+import 'package:everyday_mo/features/period/period_nav.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -163,6 +164,14 @@ void main() {
       expect(() => cycles.endCurrent(DateTime(2026, 11, 21)), throwsA(isA<CycleException>()));
       // The next cycle can't start inside the one that ended.
       expect(() => cycles.startNew(DateTime(2026, 11, 19)), throwsA(isA<CycleException>()));
+    });
+
+    test('a gap gets its own budget key and chart label, not a month\'s', () async {
+      await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      final gap = cyclePeriods(await cycles.watchAll().first).last;
+      expect(budgetKeyOf(gap), 'gap:${DateTime(2026, 11, 20).millisecondsSinceEpoch}');
+      expect(shortLabelOf(gap), 'Gap');
     });
 
     test('reopen undoes it', () async {

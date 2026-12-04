@@ -6,6 +6,7 @@ import 'models.dart';
 import 'ledger.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/books_repository.dart';
+import 'repositories/budget_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/cycle_repository.dart';
 import 'repositories/entry_repository.dart';
@@ -25,6 +26,12 @@ final entryRepositoryProvider = Provider((ref) => EntryRepository(ref.watch(data
 final prefsRepositoryProvider = Provider((ref) => PrefsRepository(ref.watch(databaseProvider)));
 final cycleRepositoryProvider = Provider((ref) => CycleRepository(ref.watch(databaseProvider)));
 final booksRepositoryProvider = Provider((ref) => BooksRepository(ref.watch(databaseProvider)));
+final budgetRepositoryProvider = Provider((ref) => BudgetRepository(ref.watch(databaseProvider)));
+
+/// Limits for one period, by its budget key (see `budgetKeyOf`).
+final budgetsProvider = StreamProvider.family<List<Budget>, String>(
+  (ref, key) => ref.watch(budgetRepositoryProvider).watchFor(key),
+);
 
 /// A StreamProvider turns a Stream into an `AsyncValue` (loading / data /
 /// error) that widgets can render with `.when(...)`.

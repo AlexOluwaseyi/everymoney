@@ -14,6 +14,14 @@ void main() {
     });
   });
 
+  test('Money.short for chart axes', () {
+    expect(Money.short(65000000), '₦650k');
+    expect(Money.short(120000000), '₦1.2M');
+    expect(Money.short(200000000), '₦2M');
+    expect(Money.short(95000), '₦950');
+    expect(Money.short(0), '₦0');
+  });
+
   group('Money.parse', () {
     test('reads typed amounts into kobo without floating point', () {
       expect(Money.parse('13,100'), 1310000);

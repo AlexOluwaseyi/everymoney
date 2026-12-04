@@ -14,16 +14,19 @@ typedef Period = ({String? cycleId, DateTime? start, DateTime? end});
 
 /// A period plus what to call it on screen.
 class PeriodInfo {
-  const PeriodInfo({required this.period, required this.label, required this.detail, this.cycle});
+  const PeriodInfo({required this.period, required this.label, required this.detail, this.cycle, this.isGap = false});
   final Period period;
   final String label;
   final String detail;
   final Cycle? cycle;
+
+  /// Time after a cycle that was ended on its own, before the next one.
+  final bool isGap;
   bool get isOpenCycle => cycle != null && cycle!.endAt == null;
 
   /// The time since the last cycle ended, when none is running. New entries
   /// land here, so Records treats it like the "current" period.
-  bool get isAfterLastCycle => cycle == null && period.start != null && period.end == null;
+  bool get isAfterLastCycle => isGap && period.end == null;
 }
 
 /// Turns cycles (oldest first) into the list of periods Records steps
@@ -63,6 +66,7 @@ PeriodInfo? _gapAfter(List<Cycle> cycles, int i) {
     detail: next == null
         ? 'Since the last cycle ended ${fmtDate(end)}, ${fmtTime(end)}'
         : '${fmtDate(end)}, ${fmtTime(end)} → ${fmtDate(next)}, ${fmtTime(next)}',
+    isGap: true,
   );
 }
 
