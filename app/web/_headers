@@ -1,0 +1,17 @@
+# Response headers for hosts that read a _headers file (Netlify, Cloudflare
+# Pages). Copied into build/web by `flutter build web`.
+#
+# These two make the page "cross-origin isolated", which lets the database
+# use the browser's fast private file storage (OPFS) instead of IndexedDB.
+# They require every file to come from this site, so build with
+#   flutter build web --no-web-resources-cdn
+# Hosts that can't set headers (GitHub Pages) still work, just with IndexedDB.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+# Always check for a new version of the app's entry files after a deploy.
+/index.html
+  Cache-Control: no-cache
+/flutter_bootstrap.js
+  Cache-Control: no-cache

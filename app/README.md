@@ -4,6 +4,23 @@ Know every day if you are gaining or losing. A rewrite of EveryDay Mo in
 Flutter for Android, iOS and the web. All data stays on the device; there is
 no server.
 
+## What it does
+
+- **Accounts:** banks, wallets, cash, savings, investments, debts you owe and
+  money you've lent, each with a live balance.
+- **Entries:** income, expenses and transfers, with a calculator keypad.
+  Saving to PiggyVest is a transfer, never spending.
+- **Pay cycles** that start whenever your salary lands, not on a fixed date.
+- **Books:** brought-forward and carried-forward balances per cycle and per
+  account, and "Balance the books" against your real balances (then locked).
+- **Analysis:** gaining or losing each cycle, income vs spending over time,
+  categories ranked.
+- **Budgets** per category per cycle, copied forward in one tap.
+- **Goals**, **investment gains/losses**, and a **plan** for the next cycle.
+- **Backup / restore**, import from the original EveryDay Mo, and import of
+  bank alerts and CSV statements.
+- **Settings:** theme, currency, and your own categories.
+
 ## Run it
 
 ```sh
@@ -13,17 +30,7 @@ flutter run -d chrome      # web
 flutter run                # a connected Android phone or emulator
 ```
 
-## After changing a database table
-
-Drift generates code from `lib/data/db/tables.dart`. Regenerate it, then bump
-`schemaVersion` in `app_database.dart` and add a migration step:
-
-```sh
-dart run build_runner build
-```
-
-The generated `app_database.g.dart` is committed, so a fresh checkout runs
-without this step.
+After pulling changes while it's running, press `R` (hot restart), not `r`.
 
 ## Tests
 
@@ -32,21 +39,97 @@ flutter analyze
 flutter test
 ```
 
+Tests run against a real in-memory SQLite database. `test/helpers.dart`
+explains how widget tests talk to it (`pumpApp(seed: …)`, `settleWithDb`).
+`test/fixtures/` holds a real backup from the original app, used to check the
+import against the balances the original app showed.
+
+## Changing the database
+
+Tables are in `lib/data/db/tables.dart`. To change them:
+
+1. Edit the tables and bump `schemaVersion` in `app_database.dart`.
+2. `dart run build_runner build`
+3. `dart run drift_dev make-migrations` (saves the new schema to
+   `drift_schemas/` and generates steps and tests)
+4. Write the `fromNToM` step in `app_database.dart`'s `stepByStep`.
+5. `flutter test test/drift` proves old data survives the upgrade.
+
+## Release builds
+
+### Android
+
+Create an upload key once and keep it somewhere safe and private (losing it
+means you can't update the app on the Play Store):
+
+```sh
+keytool -genkey -v -keystore ~/everyday-mo-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Then create `android/key.properties` (it's in `.gitignore`; never commit it):
+
+```
+storePassword=…
+keyPassword=…
+keyAlias=upload
+storeFile=/Users/you/everyday-mo-upload.jks
+```
+
+Build:
+
+```sh
+flutter build appbundle    # for the Play Store: build/app/outputs/bundle/release/
+flutter build apk          # to install directly: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Without `key.properties`, release builds are signed with the debug key: fine
+for testing on your own phone, not for the Play Store.
+
+The version shown to people and the build number come from `version:` in
+`pubspec.yaml` (`1.0.0+1` = version 1.0.0, build 1). Raise the build number
+for every upload.
+
+### Web
+
+```sh
+flutter build web --release --no-web-resources-cdn
+```
+
+Upload `build/web/` to any static host.
+
+- **Netlify or Cloudflare Pages:** `web/_headers` is copied into the build
+  and turns on the faster storage (OPFS). `--no-web-resources-cdn` is needed
+  for that, because those headers block files from other sites.
+- **GitHub Pages** can't set headers; the app still works (it uses IndexedDB).
+  If the site lives under a path, add `--base-href /repo-name/`.
+- Each browser keeps its own data. Remind people to save a backup.
+
+## Icons and launch screen
+
+Generated from `assets/icon/icon.png` (configured in `pubspec.yaml`):
+
+```sh
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
+
 ## Layout
 
 ```
 lib/
-  main.dart                 app entry: ProviderScope + MaterialApp.router
-  core/                     theme, router, money formatting, icons, shell
+  main.dart                 app entry: theme, currency, router
+  core/                     theme, router, money, dates, cycles, icons
   data/
-    db/                     drift tables, database, seed data
-    repositories/           the only code that queries the database
+    db/                     drift tables, database, migrations, seed data
+    repositories/           the only code that writes to the database
+    backup/ import/         backup format, old-app import, statement parsing
+    ledger.dart …           plain-Dart money rules (ledger, analysis, plan,
+                            goals, investments), tested without Flutter
     providers.dart          Riverpod providers screens read from
-  features/<tab>/           one folder per tab (records, analysis, budgets,
-                            accounts, more)
+  features/<area>/          screens, one folder per area
 web/sqlite3.wasm,
 web/drift_worker.js         SQLite for the browser. They must match the
-                            sqlite3 and drift package versions in pubspec.lock;
+                            sqlite3 and drift versions in pubspec.lock;
                             re-download both when upgrading those packages.
 ```
 
@@ -54,7 +137,7 @@ web/drift_worker.js         SQLite for the browser. They must match the
 
 - **Money is stored in kobo as `int`**, never `double`, so sums are exact.
 - **Saving is a transfer** to a savings account, so it never shows as spending.
-- **Cycles start and end at a moment in time**, not on a date, so a new cycle
-  can begin the minute salary lands.
-- **Every row has a UUID, `updatedAt` and `deletedAt`** so a sync backend
+- **Cycles start and end at a moment in time**, not on a date.
+- **b/f and c/f follow one rule**, so a cycle's c/f is always the next one's b/f.
+- **Every row has a UUID, `updatedAt` and `deletedAt`**, so a sync backend
   (Serverpod or similar) can be added later without reshaping data.
