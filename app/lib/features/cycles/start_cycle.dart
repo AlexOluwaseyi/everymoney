@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/cycles.dart';
 import '../../core/dates.dart';
+import '../../data/db/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/cycle_repository.dart';
 
@@ -25,22 +27,51 @@ Future<bool> startCycleWithUndo(CycleRepository repo, ScaffoldMessengerState mes
   }
 }
 
+/// Ends the running cycle without starting another, with "Undo".
+Future<bool> endCycleWithUndo(CycleRepository repo, ScaffoldMessengerState messenger, Cycle open, DateTime at) async {
+  try {
+    await repo.endCurrent(at);
+    messenger.showSnackBar(SnackBar(
+      content: Text('Cycle ended ${fmtDate(at)}, ${fmtTime(at)}'),
+      persist: false,
+      action: SnackBarAction(label: 'Undo', onPressed: () => repo.reopen(open.id)),
+    ));
+    return true;
+  } on CycleException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    return false;
+  }
+}
+
 /// Asks when the new cycle starts (now, or earlier if salary landed while
 /// you were away), then starts it.
 Future<bool> showStartCycleDialog(BuildContext context, WidgetRef ref) async {
-  final at = await showDialog<DateTime>(context: context, builder: (_) => const _StartCycleDialog());
+  final at = await showDialog<DateTime>(context: context, builder: (_) => const _CycleTimeDialog(ending: false));
   if (at == null || !context.mounted) return false;
   return startCycleWithUndo(ref.read(cycleRepositoryProvider), ScaffoldMessenger.of(context), at);
 }
 
-class _StartCycleDialog extends ConsumerStatefulWidget {
-  const _StartCycleDialog();
-
-  @override
-  ConsumerState<_StartCycleDialog> createState() => _StartCycleDialogState();
+/// Asks when the running cycle ended (now, or earlier), then ends it
+/// without starting a new one.
+Future<bool> showEndCycleDialog(BuildContext context, WidgetRef ref) async {
+  final open = runningCycle(ref.read(cyclesProvider).value ?? const []);
+  if (open == null) return false;
+  final at = await showDialog<DateTime>(context: context, builder: (_) => const _CycleTimeDialog(ending: true));
+  if (at == null || !context.mounted) return false;
+  return endCycleWithUndo(ref.read(cycleRepositoryProvider), ScaffoldMessenger.of(context), open, at);
 }
 
-class _StartCycleDialogState extends ConsumerState<_StartCycleDialog> {
+class _CycleTimeDialog extends ConsumerStatefulWidget {
+  const _CycleTimeDialog({required this.ending});
+
+  /// Ending the running cycle, rather than starting a new one.
+  final bool ending;
+
+  @override
+  ConsumerState<_CycleTimeDialog> createState() => _CycleTimeDialogState();
+}
+
+class _CycleTimeDialogState extends ConsumerState<_CycleTimeDialog> {
   DateTime _at = DateTime.now();
   bool _custom = false;
 
@@ -50,7 +81,7 @@ class _StartCycleDialogState extends ConsumerState<_StartCycleDialog> {
       initialDate: _at,
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      helpText: 'When did the new cycle start?',
+      helpText: widget.ending ? 'When did this cycle end?' : 'When did the new cycle start?',
     );
     if (d == null || !mounted) return;
     final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
@@ -64,25 +95,49 @@ class _StartCycleDialogState extends ConsumerState<_StartCycleDialog> {
   @override
   Widget build(BuildContext context) {
     final cycles = ref.watch(cyclesProvider).value ?? const [];
-    final open = cycles.lastOrNull;
+    final last = cycles.lastOrNull;
+    final open = runningCycle(cycles);
     final t = Theme.of(context);
+
+    final (String title, String body, String action) = widget.ending
+        ? (
+            'End this cycle',
+            'The cycle since ${fmtDate(open?.startAt ?? _at)} ends at this moment. '
+                'No new cycle starts: entries after it count in no cycle until you start the next one.',
+            'End cycle',
+          )
+        : last == null
+            ? (
+                'Start your first cycle',
+                'Everything from this moment counts in the new cycle. Start one whenever your salary lands.',
+                'Start cycle',
+              )
+            : open != null
+                ? (
+                    'Start a new cycle',
+                    'The current cycle (since ${fmtDate(open.startAt)}) ends at this moment, '
+                        'and everything after it counts in the new one.',
+                    'Start cycle',
+                  )
+                : (
+                    'Start a new cycle',
+                    'The last cycle ended ${fmtDate(last.endAt!)}. Everything from this moment counts in the new one.',
+                    'Start cycle',
+                  );
+
     return AlertDialog(
-      title: Text(open == null ? 'Start your first cycle' : 'Start a new cycle'),
+      title: Text(title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            open == null
-                ? 'Everything from this moment counts in the new cycle. Start one whenever your salary lands.'
-                : 'The current cycle (since ${fmtDate(open.startAt)}) ends at this moment, and everything after it counts in the new one.',
-          ),
+          Text(body),
           const SizedBox(height: 16),
           Card(
             child: ListTile(
               leading: const Icon(Icons.schedule),
               title: Text(_custom ? '${fmtDate(_at)}, ${fmtTime(_at)}' : 'Right now'),
-              subtitle: const Text('Salary landed earlier? Set when.'),
+              subtitle: Text(widget.ending ? 'Ended earlier? Set when.' : 'Salary landed earlier? Set when.'),
               trailing: TextButton(onPressed: _pick, child: const Text('Change')),
             ),
           ),
@@ -96,7 +151,7 @@ class _StartCycleDialogState extends ConsumerState<_StartCycleDialog> {
           // "Right now" means the moment you press the button, not when the
           // dialog opened.
           onPressed: () => Navigator.pop(context, _custom ? _at : DateTime.now()),
-          child: const Text('Start cycle'),
+          child: Text(action),
         ),
       ],
     );

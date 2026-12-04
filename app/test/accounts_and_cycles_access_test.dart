@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:everyday_mo/data/db/app_database.dart';
 import 'package:everyday_mo/data/repositories/account_repository.dart';
+import 'package:everyday_mo/data/repositories/cycle_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +66,32 @@ void main() {
     await tester.tap(find.text('See all cycles'));
     await settleWithDb(tester);
     expect(find.text('Cycles'), findsWidgets);
+  });
+
+  testWidgets('a cycle can be ended without starting another, and undone', (tester) async {
+    await pumpApp(tester, seed: (db) async {
+      await oneAccount(db);
+      await CycleRepository(db).startNew(DateTime.now().subtract(const Duration(days: 10)));
+    });
+    expect(find.text('Day 11'), findsOneWidget);
+
+    await tester.tap(find.text('Day 11'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End it, start nothing yet'));
+    await tester.pumpAndSettle();
+    expect(find.text('End this cycle'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'End cycle'));
+    await settleWithDb(tester);
+
+    // Records moves to the time since, and offers to start a cycle.
+    expect(find.text('No cycle'), findsOneWidget); // the app-bar button
+    expect(find.text('No cycle running'), findsOneWidget);
+    expect(find.text('Start new cycle'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await settleWithDb(tester);
+    expect(find.text('Day 11'), findsOneWidget);
+    expect(find.text('No cycle running'), findsNothing);
   });
 
   testWidgets('debts and loans you gave are kept apart and counted the right way', (tester) async {

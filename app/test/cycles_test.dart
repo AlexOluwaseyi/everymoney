@@ -126,6 +126,89 @@ void main() {
     expect(await datesIn(p.first), [DateTime(2026, 11, 2)]);
   });
 
+  group('ending a cycle without starting another', () {
+    test('leaves a gap whose entries belong to no cycle', () async {
+      await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      await spend(DateTime(2026, 11, 22)); // in the gap
+      await cycles.startNew(DateTime(2026, 11, 25));
+      await spend(DateTime(2026, 11, 26));
+
+      final all = await cycles.watchAll().first;
+      expect(all[0].endAt, DateTime(2026, 11, 20));
+      expect(all[1].startAt, DateTime(2026, 11, 25));
+
+      final p = await periods();
+      expect(p, hasLength(3)); // cycle, gap, cycle
+      expect(p[1], (cycleId: null, start: DateTime(2026, 11, 20), end: DateTime(2026, 11, 25)));
+      expect(await datesIn(p[1]), [DateTime(2026, 11, 22)]);
+      expect(await datesIn(p[2]), [DateTime(2026, 11, 26)]);
+    });
+
+    test('with no cycle running, the time since is the newest period', () async {
+      await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      final infos = cyclePeriods(await cycles.watchAll().first);
+      expect(infos.last.isAfterLastCycle, isTrue);
+      expect(infos.last.label, 'No cycle running');
+      expect(runningCycle(await cycles.watchAll().first), isNull);
+    });
+
+    test('limits: after the start, not in the future, only while one runs', () async {
+      expect(() => cycles.endCurrent(DateTime(2026, 11, 1)), throwsA(isA<CycleException>()));
+      await cycles.startNew(DateTime(2026, 10, 25));
+      expect(() => cycles.endCurrent(DateTime(2026, 10, 24)), throwsA(isA<CycleException>()));
+      expect(() => cycles.endCurrent(DateTime.now().add(const Duration(days: 2))), throwsA(isA<CycleException>()));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      expect(() => cycles.endCurrent(DateTime(2026, 11, 21)), throwsA(isA<CycleException>()));
+      // The next cycle can't start inside the one that ended.
+      expect(() => cycles.startNew(DateTime(2026, 11, 19)), throwsA(isA<CycleException>()));
+    });
+
+    test('reopen undoes it', () async {
+      final id = await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      await cycles.reopen(id);
+      expect((await cycles.watchAll().first).single.endAt, isNull);
+    });
+
+    test('removing the cycle after a gap leaves the earlier one ended', () async {
+      await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      final id = await cycles.startNew(DateTime(2026, 11, 25)); // then Undo
+      await cycles.remove(id);
+      expect((await cycles.watchAll().first).single.endAt, DateTime(2026, 11, 20));
+    });
+
+    test('a start after a gap moves within the gap without touching the cycle before', () async {
+      await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      final id = await cycles.startNew(DateTime(2026, 11, 25));
+      await cycles.moveStart(id, DateTime(2026, 11, 22));
+      var all = await cycles.watchAll().first;
+      expect(all[0].endAt, DateTime(2026, 11, 20));
+      expect(all[1].startAt, DateTime(2026, 11, 22));
+      expect(() => cycles.moveStart(id, DateTime(2026, 11, 19)), throwsA(isA<CycleException>()));
+    });
+
+    test('an end moves within the gap; back to back, the next start moves with it', () async {
+      final first = await cycles.startNew(DateTime(2026, 9, 25));
+      final second = await cycles.startNew(DateTime(2026, 10, 25));
+      await cycles.endCurrent(DateTime(2026, 11, 20));
+      await cycles.startNew(DateTime(2026, 11, 25));
+
+      await cycles.moveEnd(second, DateTime(2026, 11, 24));
+      var all = await cycles.watchAll().first;
+      expect(all[1].endAt, DateTime(2026, 11, 24));
+      expect(() => cycles.moveEnd(second, DateTime(2026, 11, 26)), throwsA(isA<CycleException>()));
+
+      await cycles.moveEnd(first, DateTime(2026, 10, 20));
+      all = await cycles.watchAll().first;
+      expect(all[0].endAt, DateTime(2026, 10, 20));
+      expect(all[1].startAt, DateTime(2026, 10, 20));
+    });
+  });
+
   // intl writes times with a narrow no-break space before AM/PM (U+202F).
   group('labels', () {
     Cycle c(DateTime start, [DateTime? end]) => Cycle(

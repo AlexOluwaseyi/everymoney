@@ -201,7 +201,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     // Salary just came in? Offer to start a cycle at that moment, unless a
     // cycle started in the last week (a second salary-like payment).
     final cycleRepo = ref.read(cycleRepositoryProvider);
-    final open = ref.read(cyclesProvider).value?.lastOrNull;
+    final open = runningCycle(ref.read(cyclesProvider).value ?? const []);
     final isSalary = _kind == EntryKind.income &&
         ref.read(categoriesProvider(CategoryKind.income)).value?.where((c) => c.id == _categoryId).firstOrNull?.name ==
             'Salary';
@@ -242,11 +242,15 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
   /// falls in, e.g. rent paid early from next cycle's money.
   Future<void> _pickCycle(List<Cycle> cycles) async {
     final natural = cycleAt(_when, cycles);
-    final i = natural == null ? -1 : cycles.indexOf(natural);
+    // The cycles either side of the entry's time, whether it falls in a
+    // cycle or in a gap between them.
+    final before = cycles.where((c) => c != natural && !c.startAt.isAfter(_when)).lastOrNull;
+    final after = cycles.where((c) => c.startAt.isAfter(_when)).firstOrNull;
+    final outside = outsideCyclesLabel(_when, cycles);
     final options = <Cycle?>[
-      if (i > 0) cycles[i - 1],
-      natural, // null here means "before your first cycle"
-      if (i + 1 < cycles.length) cycles[i + 1],
+      ?before,
+      natural, // null here means "in no cycle"
+      ?after,
     ];
     final picked = await showModalBottomSheet<(Cycle?,)>(
       context: context,
@@ -261,7 +265,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
                 leading: Icon(
                   (c?.id == (_cycleId ?? natural?.id)) ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 ),
-                title: Text(c == null ? 'Before your first cycle' : cycleLabel(c)),
+                title: Text(c == null ? outside : cycleLabel(c)),
                 subtitle: c == natural ? const Text('By its date') : null,
                 // A one-item record, so "picked nothing" (null) differs from
                 // "picked the before-cycles period" ((null,)).
@@ -293,7 +297,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
   Widget _cycleRow(List<Cycle> cycles) {
     final pinned = cycles.where((c) => c.id == _cycleId).firstOrNull;
     final shown = pinned ?? cycleAt(_when, cycles);
-    final label = shown == null ? 'Before your first cycle' : cycleLabel(shown);
+    final label = shown == null ? outsideCyclesLabel(_when, cycles) : cycleLabel(shown);
     return Align(
       child: TextButton.icon(
         onPressed: () => _pickCycle(cycles),

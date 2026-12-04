@@ -3,13 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/cycles.dart';
+import '../../core/dates.dart';
 import '../../data/providers.dart';
 import '../records/records_screen.dart';
 import 'start_cycle.dart';
 
 /// The running cycle at a glance ("Day 9"), in every tab's app bar. Tapping
-/// it opens a sheet to start the next cycle, which ends this one at the same
-/// moment, so salary day never means a trip to More → Cycles.
+/// it opens a sheet to start the next cycle (which ends this one at the same
+/// moment) or just end this one, so neither means a trip to More → Cycles.
 class CycleButton extends ConsumerWidget {
   const CycleButton({super.key});
 
@@ -21,9 +22,11 @@ class CycleButton extends ConsumerWidget {
     );
     if (!context.mounted) return;
     switch (next) {
+      // Records should jump to the newest period, whichever tab this was done from.
       case _Next.start:
-        // Records should jump to the new cycle, whichever tab you started it from.
         if (await showStartCycleDialog(context, ref)) ref.read(selectedCycleProvider.notifier).select(null);
+      case _Next.end:
+        if (await showEndCycleDialog(context, ref)) ref.read(selectedCycleProvider.notifier).select(null);
       case _Next.manage:
         context.go('/more/cycles');
       case null:
@@ -33,7 +36,7 @@ class CycleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.watch(cyclesProvider).value?.lastOrNull;
+    final open = runningCycle(ref.watch(cyclesProvider).value ?? const []);
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: TextButton.icon(
@@ -46,7 +49,7 @@ class CycleButton extends ConsumerWidget {
   }
 }
 
-enum _Next { start, manage }
+enum _Next { start, end, manage }
 
 class _CycleSheet extends ConsumerWidget {
   const _CycleSheet();
@@ -54,7 +57,9 @@ class _CycleSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
-    final open = ref.watch(cyclesProvider).value?.lastOrNull;
+    final cycles = ref.watch(cyclesProvider).value ?? const [];
+    final last = cycles.lastOrNull;
+    final open = runningCycle(cycles);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -64,9 +69,12 @@ class _CycleSheet extends ConsumerWidget {
           children: [
             Text('Pay cycle', style: t.textTheme.titleLarge),
             const SizedBox(height: 8),
-            if (open == null)
+            if (last == null)
               const Text('You haven’t started a cycle yet. Start one when your salary lands: '
                   'everything from that moment counts in it, until you start the next.')
+            else if (open == null)
+              Text('No cycle is running. The last one ended ${fmtDate(last.endAt!)}, ${fmtTime(last.endAt!)}. '
+                  'Start a new one when your salary lands.')
             else ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -87,8 +95,20 @@ class _CycleSheet extends ConsumerWidget {
             FilledButton.icon(
               onPressed: () => Navigator.pop(context, _Next.start),
               icon: const Icon(Icons.restart_alt),
-              label: Text(open == null ? 'Start my first cycle' : 'End it & start the next'),
+              label: Text(last == null
+                  ? 'Start my first cycle'
+                  : open == null
+                      ? 'Start a new cycle'
+                      : 'End it & start the next'),
             ),
+            if (open != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, _Next.end),
+                icon: const Icon(Icons.stop_circle_outlined),
+                label: const Text('End it, start nothing yet'),
+              ),
+            ],
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.pop(context, _Next.manage),

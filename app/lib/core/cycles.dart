@@ -20,10 +20,15 @@ class PeriodInfo {
   final String detail;
   final Cycle? cycle;
   bool get isOpenCycle => cycle != null && cycle!.endAt == null;
+
+  /// The time since the last cycle ended, when none is running. New entries
+  /// land here, so Records treats it like the "current" period.
+  bool get isAfterLastCycle => cycle == null && period.start != null && period.end == null;
 }
 
 /// Turns cycles (oldest first) into the list of periods Records steps
-/// through. Adds "Before your first cycle" only if entries exist before it.
+/// through. Adds "Before your first cycle" only if entries exist before it,
+/// and a period for every gap after a cycle that was ended on its own.
 List<PeriodInfo> cyclePeriods(List<Cycle> cycles, {DateTime? earliestEntry, DateTime? now}) {
   if (cycles.isEmpty) return const [];
   final first = cycles.first.startAt;
@@ -34,15 +39,43 @@ List<PeriodInfo> cyclePeriods(List<Cycle> cycles, {DateTime? earliestEntry, Date
         label: 'Before your first cycle',
         detail: 'Until ${fmtDate(first)}, ${fmtTime(first)}',
       ),
-    for (final c in cycles)
+    for (final (i, c) in cycles.indexed) ...[
       PeriodInfo(
         period: (cycleId: c.id, start: c.startAt, end: c.endAt),
         label: cycleLabel(c, now: now),
         detail: cycleDetail(c, now: now),
         cycle: c,
       ),
+      ?_gapAfter(cycles, i),
+    ],
   ];
 }
+
+/// The stretch after cycle [i] that belongs to no cycle, if there is one.
+PeriodInfo? _gapAfter(List<Cycle> cycles, int i) {
+  final end = cycles[i].endAt;
+  if (end == null) return null;
+  final next = i + 1 < cycles.length ? cycles[i + 1].startAt : null;
+  if (next != null && !next.isAfter(end)) return null; // back to back
+  return PeriodInfo(
+    period: (cycleId: null, start: end, end: next),
+    label: next == null ? 'No cycle running' : 'Between cycles',
+    detail: next == null
+        ? 'Since the last cycle ended ${fmtDate(end)}, ${fmtTime(end)}'
+        : '${fmtDate(end)}, ${fmtTime(end)} → ${fmtDate(next)}, ${fmtTime(next)}',
+  );
+}
+
+/// The running cycle, or null if none is (never started, or the last one
+/// was ended on its own).
+Cycle? runningCycle(List<Cycle> cycles) {
+  final last = cycles.lastOrNull;
+  return last?.endAt == null ? last : null;
+}
+
+/// What to call a moment that falls in no cycle.
+String outsideCyclesLabel(DateTime t, List<Cycle> cycles) =>
+    cycles.isEmpty || t.isBefore(cycles.first.startAt) ? 'Before your first cycle' : 'Between cycles';
 
 Period monthPeriod(DateTime month) => (cycleId: null, start: startOfMonth(month), end: addMonths(month, 1));
 

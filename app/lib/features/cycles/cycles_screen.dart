@@ -39,7 +39,15 @@ class CyclesScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
-              for (final (i, c) in list.indexed.toList().reversed) _CycleTile(c, number: i + 1, isFirst: i == 0),
+              for (final (i, c) in list.indexed.toList().reversed) ...[
+                if (c.endAt != null) _GapTile(from: c.endAt!, to: i + 1 < list.length ? list[i + 1].startAt : null),
+                _CycleTile(
+                  c,
+                  number: i + 1,
+                  isFirst: i == 0,
+                  joinsPrevious: i > 0 && (list[i - 1].endAt?.isAtSameMomentAs(c.startAt) ?? false),
+                ),
+              ],
             ],
           );
         },
@@ -48,28 +56,36 @@ class CyclesScreen extends ConsumerWidget {
   }
 }
 
-enum _Action { moveStart, remove, unlock }
+enum _Action { end, moveStart, moveEnd, remove, unlock }
 
 class _CycleTile extends ConsumerWidget {
-  const _CycleTile(this.cycle, {required this.number, required this.isFirst});
+  const _CycleTile(this.cycle, {required this.number, required this.isFirst, required this.joinsPrevious});
   final Cycle cycle;
   final int number;
   final bool isFirst;
 
-  Future<void> _moveStart(BuildContext context, WidgetRef ref) async {
+  /// The cycle before ended at the moment this one started (no gap).
+  final bool joinsPrevious;
+
+  /// Asks for a date and time, then runs [move] with it.
+  Future<void> _move(
+    BuildContext context,
+    DateTime initial,
+    String help,
+    Future<void> Function(DateTime) move,
+  ) async {
     final d = await showDatePicker(
       context: context,
-      initialDate: cycle.startAt,
+      initialDate: initial,
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
-      helpText: 'When did cycle $number start?',
+      helpText: help,
     );
     if (d == null || !context.mounted) return;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(cycle.startAt));
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
     if (!context.mounted) return;
-    final at = DateTime(d.year, d.month, d.day, t?.hour ?? 0, t?.minute ?? 0);
     try {
-      await ref.read(cycleRepositoryProvider).moveStart(cycle.id, at);
+      await move(DateTime(d.year, d.month, d.day, t?.hour ?? 0, t?.minute ?? 0));
     } on CycleException catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -82,7 +98,9 @@ class _CycleTile extends ConsumerWidget {
         title: Text('Remove cycle $number?'),
         content: Text(isFirst
             ? 'Its entries will count as “before your first cycle”. Nothing is deleted.'
-            : 'It merges into the cycle before, which will run until this one ended. Nothing is deleted.'),
+            : joinsPrevious
+                ? 'It merges into the cycle before, which will run until this one ended. Nothing is deleted.'
+                : 'Its time becomes part of the gap between cycles. Nothing is deleted.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
@@ -122,15 +140,48 @@ class _CycleTile extends ConsumerWidget {
       trailing: PopupMenuButton<_Action>(
         tooltip: 'Cycle options',
         onSelected: (a) => switch (a) {
-          _Action.moveStart => _moveStart(context, ref),
+          _Action.end => showEndCycleDialog(context, ref),
+          _Action.moveStart => _move(context, cycle.startAt, 'When did cycle $number start?',
+              (at) => ref.read(cycleRepositoryProvider).moveStart(cycle.id, at)),
+          _Action.moveEnd => _move(context, cycle.endAt!, 'When did cycle $number end?',
+              (at) => ref.read(cycleRepositoryProvider).moveEnd(cycle.id, at)),
           _Action.remove => _remove(context, ref),
           _Action.unlock => ref.read(booksRepositoryProvider).unlock(cycle.id),
         },
         itemBuilder: (_) => [
+          if (open) const PopupMenuItem(value: _Action.end, child: Text('End cycle')),
           const PopupMenuItem(value: _Action.moveStart, child: Text('Change start time')),
+          if (!open) const PopupMenuItem(value: _Action.moveEnd, child: Text('Change end time')),
           const PopupMenuItem(value: _Action.remove, child: Text('Remove')),
           if (cycle.reconciledAt != null) const PopupMenuItem(value: _Action.unlock, child: Text('Unlock books')),
         ],
+      ),
+    );
+  }
+}
+
+/// Time after a cycle that was ended on its own, before the next began.
+class _GapTile extends StatelessWidget {
+  const _GapTile({required this.from, this.to});
+  final DateTime from;
+
+  /// Null while no cycle has started since.
+  final DateTime? to;
+
+  @override
+  Widget build(BuildContext context) {
+    if (to != null && !to!.isAfter(from)) return const SizedBox.shrink(); // back to back
+    final t = Theme.of(context);
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    return ListTile(
+      dense: true,
+      leading: const SizedBox(width: 40, child: Icon(Icons.pause_circle_outline, size: 18)),
+      title: Text(to == null ? 'No cycle running' : 'No cycle', style: muted),
+      subtitle: Text(
+        to == null
+            ? 'Since ${fmtDate(from)}, ${fmtTime(from)}'
+            : '${fmtDate(from)}, ${fmtTime(from)} → ${fmtDate(to!)}, ${fmtTime(to!)}',
+        style: muted,
       ),
     );
   }

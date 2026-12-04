@@ -13,7 +13,8 @@ class MoreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.watch(cyclesProvider).value?.lastOrNull;
+    final cycles = ref.watch(cyclesProvider).value ?? const [];
+    final open = runningCycle(cycles);
     return Scaffold(
       appBar: AppBar(title: const Text('More'), actions: const [CycleButton()]),
       body: ListView(
@@ -21,7 +22,11 @@ class MoreScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.loop),
             title: const Text('Cycles'),
-            subtitle: Text(open == null ? 'Not started yet' : 'Current: ${cycleLabel(open)}'),
+            subtitle: Text(open != null
+                ? 'Current: ${cycleLabel(open)}'
+                : cycles.isEmpty
+                    ? 'Not started yet'
+                    : 'No cycle running'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/more/cycles'),
           ),

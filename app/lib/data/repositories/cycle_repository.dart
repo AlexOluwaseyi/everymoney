@@ -13,8 +13,10 @@ class CycleException implements Exception {
   String toString() => message;
 }
 
-/// Cycles form one unbroken timeline: each cycle ends at the exact moment
-/// the next one starts, and only the newest one is open (no end yet).
+/// Cycles never overlap. Starting a cycle while one is running ends that one
+/// at the same moment, so the two touch ("back to back"). A cycle can also be
+/// ended on its own, which leaves a gap until the next one starts; time in a
+/// gap belongs to no cycle. Only the newest cycle can be open (no end yet).
 /// Every method here keeps that true, inside a transaction so a half-done
 /// change can never be saved.
 class CycleRepository {
@@ -36,63 +38,120 @@ class CycleRepository {
 
   Future<List<Cycle>> _all() => (_live()..orderBy([(c) => OrderingTerm(expression: c.startAt)])).get();
 
-  /// Starts a new cycle at [at], closing the current one at the same moment.
+  /// True when [a] ends at the exact moment [b] starts, with no gap.
+  static bool _backToBack(Cycle a, Cycle b) => a.endAt != null && a.endAt!.isAtSameMomentAs(b.startAt);
+
+  static void _refuseFuture(DateTime at, String what) {
+    if (at.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
+      throw CycleException('A cycle can’t $what in the future.');
+    }
+  }
+
+  /// Starts a new cycle at [at]. A running cycle ends at the same moment.
   /// [at] can be in the past (salary landed yesterday) but must be after the
-  /// current cycle began. Returns the new cycle's id.
+  /// current cycle began, or after the last one ended. Returns the new id.
   Future<String> startNew(DateTime when) => _db.transaction(() async {
         final at = _toSecond(when);
         final all = await _all();
-        final now = DateTime.now();
-        if (at.isAfter(now.add(const Duration(minutes: 1)))) {
-          throw CycleException('A cycle can’t start in the future.');
-        }
-        if (all.isNotEmpty) {
-          final open = all.last;
-          if (!at.isAfter(open.startAt)) {
+        _refuseFuture(at, 'start');
+        final last = all.lastOrNull;
+        if (last != null && last.endAt == null) {
+          if (!at.isAfter(last.startAt)) {
             throw CycleException(
-                'The current cycle started ${fmtDate(open.startAt)} at ${fmtTime(open.startAt)}. '
+                'The current cycle started ${fmtDate(last.startAt)} at ${fmtTime(last.startAt)}. '
                 'Pick a later time, or change that cycle’s start in Cycles.');
           }
-          await _write(open.id, CyclesCompanion(endAt: Value(at)));
+          await _write(last.id, CyclesCompanion(endAt: Value(at)));
+        } else if (last != null && at.isBefore(last.endAt!)) {
+          throw CycleException(
+              'The last cycle ended ${fmtDate(last.endAt!)} at ${fmtTime(last.endAt!)}. Pick that time or later.');
         }
         return (await _db.into(_db.cycles).insertReturning(CyclesCompanion.insert(startAt: at))).id;
       });
 
-  /// Removes a cycle by merging it into the one before: the earlier cycle now
-  /// runs until this one would have ended. Removing the newest cycle reopens
-  /// the previous one, which is how "Undo" works.
+  /// Ends the running cycle at [when] without starting another. Until the
+  /// next cycle starts, entries belong to no cycle.
+  Future<void> endCurrent(DateTime when) => _db.transaction(() async {
+        final at = _toSecond(when);
+        final open = (await _all()).lastOrNull;
+        if (open == null || open.endAt != null) throw CycleException('No cycle is running.');
+        _refuseFuture(at, 'end');
+        if (!at.isAfter(open.startAt)) {
+          throw CycleException('This cycle started ${fmtDate(open.startAt)} at ${fmtTime(open.startAt)}. Pick a later time.');
+        }
+        await _write(open.id, CyclesCompanion(endAt: Value(at)));
+      });
+
+  /// Undoes [endCurrent]: the newest cycle runs again.
+  Future<void> reopen(String id) => _db.transaction(() async {
+        final last = (await _all()).lastOrNull;
+        if (last == null || last.id != id || last.endAt == null) return;
+        _refuseIfLocked([last]);
+        await _write(id, const CyclesCompanion(endAt: Value(null)));
+      });
+
+  /// Removes a cycle. If the cycle before ran right up to it, that one now
+  /// runs until this one would have ended (so removing the newest cycle
+  /// reopens the previous one, which is how "Undo" works). Otherwise its time
+  /// simply becomes part of the gap between cycles.
   Future<void> remove(String id) => _db.transaction(() async {
         final all = await _all();
         final i = all.indexWhere((c) => c.id == id);
         if (i < 0) return;
-        _refuseIfLocked([all[i], if (i > 0) all[i - 1]]);
-        if (i > 0) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(all[i].endAt)));
+        final merge = i > 0 && _backToBack(all[i - 1], all[i]);
+        _refuseIfLocked([all[i], if (merge) all[i - 1]]);
+        if (merge) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(all[i].endAt)));
         await _write(id, CyclesCompanion(deletedAt: Value(DateTime.now())));
         // Entries pinned to this cycle go back to counting by their date.
         await (_db.update(_db.entries)..where((e) => e.cycleId.equals(id)))
             .write(const EntriesCompanion(cycleId: Value(null)));
       });
 
-  /// Moves when a cycle began. The previous cycle's end moves with it, so
-  /// there is never a gap or an overlap.
+  /// Moves when a cycle began. If the previous cycle ran right up to it, that
+  /// one's end moves too, so no gap opens; otherwise the start can move
+  /// anywhere in the gap, but not into the previous cycle.
   Future<void> moveStart(String id, DateTime when) => _db.transaction(() async {
         final newStart = _toSecond(when);
         final all = await _all();
         final i = all.indexWhere((c) => c.id == id);
         if (i < 0) return;
         final c = all[i];
-        _refuseIfLocked([c, if (i > 0) all[i - 1]]);
-        if (i > 0 && !newStart.isAfter(all[i - 1].startAt)) {
+        final drag = i > 0 && _backToBack(all[i - 1], c);
+        _refuseIfLocked([c, if (drag) all[i - 1]]);
+        if (drag && !newStart.isAfter(all[i - 1].startAt)) {
           throw CycleException('That is before the previous cycle began (${fmtDate(all[i - 1].startAt)}).');
+        }
+        if (i > 0 && !drag && newStart.isBefore(all[i - 1].endAt!)) {
+          throw CycleException('That is before the previous cycle ended (${fmtDate(all[i - 1].endAt!)}).');
         }
         if (c.endAt != null && !newStart.isBefore(c.endAt!)) {
           throw CycleException('That is after this cycle ended (${fmtDate(c.endAt!)}).');
         }
-        if (newStart.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
-          throw CycleException('A cycle can’t start in the future.');
-        }
+        _refuseFuture(newStart, 'start');
         await _write(id, CyclesCompanion(startAt: Value(newStart)));
-        if (i > 0) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(newStart)));
+        if (drag) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(newStart)));
+      });
+
+  /// Moves when an ended cycle ended. If the next cycle starts right at that
+  /// moment, its start moves too (see [moveStart]); otherwise the end can
+  /// move anywhere up to the next cycle's start.
+  Future<void> moveEnd(String id, DateTime when) => _db.transaction(() async {
+        final newEnd = _toSecond(when);
+        final all = await _all();
+        final i = all.indexWhere((c) => c.id == id);
+        if (i < 0 || all[i].endAt == null) return;
+        final c = all[i];
+        final next = i + 1 < all.length ? all[i + 1] : null;
+        if (next != null && _backToBack(c, next)) return moveStart(next.id, newEnd);
+        _refuseIfLocked([c]);
+        _refuseFuture(newEnd, 'end');
+        if (!newEnd.isAfter(c.startAt)) {
+          throw CycleException('That is before this cycle started (${fmtDate(c.startAt)}).');
+        }
+        if (next != null && newEnd.isAfter(next.startAt)) {
+          throw CycleException('That is after the next cycle started (${fmtDate(next.startAt)}).');
+        }
+        await _write(id, CyclesCompanion(endAt: Value(newEnd)));
       });
 
   /// Balanced cycles can't have their start or end moved.

@@ -60,9 +60,11 @@ class RecordsScreen extends ConsumerWidget {
       final i = (pick == null || pick >= periods.length) ? periods.length - 1 : pick;
       current = periods[i];
       final sel = ref.read(selectedCycleProvider.notifier);
-      // Viewing the running cycle and the one before hasn't been balanced?
-      if (current.isOpenCycle && i > 0 && periods[i - 1].cycle?.reconciledAt == null && periods[i - 1].cycle != null) {
-        unbalancedPrevious = periods[i - 1];
+      // Viewing now (the running cycle, or the time since the last one
+      // ended) and the latest ended cycle hasn't been balanced?
+      if (current.isOpenCycle || current.isAfterLastCycle) {
+        final ended = periods.take(i).lastWhere((p) => p.cycle?.endAt != null, orElse: () => current);
+        if (ended != current && ended.cycle!.reconciledAt == null) unbalancedPrevious = ended;
       }
       if (i > 0) onPrevious = () => sel.select(i - 1);
       if (i < periods.length - 1) onNext = () => sel.select(i + 1 == periods.length - 1 ? null : i + 1);
@@ -96,7 +98,7 @@ class RecordsScreen extends ConsumerWidget {
               totals: entries.value == null ? null : PeriodTotals.of(entries.value!),
               onPrevious: onPrevious,
               onNext: onNext,
-              onStartCycle: current.isOpenCycle ? startCycle : null,
+              onStartCycle: current.isOpenCycle || current.isAfterLastCycle ? startCycle : null,
             ),
           ),
           if (cycles != null && !usingCycles && hasAccounts)
@@ -129,7 +131,9 @@ class RecordsScreen extends ConsumerWidget {
                         ? 'Start by adding your accounts: tap + to add your first one.'
                         : current.isOpenCycle
                             ? 'Nothing in this cycle yet. Tap + to add income, an expense or a transfer.'
-                            : 'Nothing recorded in ${current.label}.',
+                            : current.isAfterLastCycle
+                                ? 'No cycle is running. Entries still show here; start a cycle when your salary lands.'
+                                : 'Nothing recorded in ${current.label}.',
                   ),
                 )
               else
