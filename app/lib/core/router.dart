@@ -5,6 +5,7 @@ import '../data/db/tables.dart';
 import '../features/accounts/account_detail_screen.dart';
 import '../features/accounts/accounts_screen.dart';
 import '../features/analysis/analysis_screen.dart';
+import '../features/books/balance_books_screen.dart';
 import '../features/budgets/budgets_screen.dart';
 import '../features/categories/categories_screen.dart';
 import '../features/cycles/cycles_screen.dart';
@@ -45,6 +46,7 @@ final appRouter = GoRouter(
         ),
       ],
     ),
+    GoRoute(path: '/balance', builder: (_, s) => BalanceBooksScreen(cycleId: s.uri.queryParameters['cycle'])),
     // `/entry/new` must come before `/entry/:id`, or "new" would be read as an id.
     GoRoute(
       path: '/entry/new',

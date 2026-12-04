@@ -21,12 +21,10 @@ class EntryView {
   int signedAmount({String? accountId}) {
     final a = entry.amount;
     return switch (entry.kind) {
-      EntryKind.income => a,
-      EntryKind.expense => -a,
+      EntryKind.income || EntryKind.adjustmentIn => a,
+      EntryKind.expense || EntryKind.adjustmentOut => -a,
       EntryKind.transfer when accountId == null => 0,
       EntryKind.transfer => entry.toAccountId == accountId ? a : -a,
-      // Adjustments arrive with "Close & reconcile" in Phase 3.
-      EntryKind.adjustment => 0,
     };
   }
 }
@@ -60,8 +58,9 @@ class EntryDraft {
   final String? cycleId;
 }
 
-/// Totals for a period. Transfers are left out: moving money between your
-/// own accounts is neither income nor spending.
+/// Income and spending for a period. Transfers are left out (moving money
+/// between your own accounts is neither), and so are balance-check
+/// adjustments, which the Books card shows on their own line.
 class PeriodTotals {
   const PeriodTotals({required this.income, required this.expense});
   final int income;
@@ -76,7 +75,7 @@ class PeriodTotals {
           i += v.entry.amount;
         case EntryKind.expense:
           e += v.entry.amount;
-        case EntryKind.transfer || EntryKind.adjustment:
+        case EntryKind.transfer || EntryKind.adjustmentIn || EntryKind.adjustmentOut:
           break;
       }
     }

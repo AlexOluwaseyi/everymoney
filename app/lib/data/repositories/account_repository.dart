@@ -22,8 +22,8 @@ class AccountRepository {
       SELECT a.*,
         a.opening_balance + COALESCE((
           SELECT SUM(CASE
-            WHEN e.kind = 'income'   AND e.account_id    = a.id THEN  e.amount
-            WHEN e.kind = 'expense'  AND e.account_id    = a.id THEN -e.amount
+            WHEN e.kind IN ('income', 'adjustmentIn')   AND e.account_id = a.id THEN  e.amount
+            WHEN e.kind IN ('expense', 'adjustmentOut') AND e.account_id = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.account_id    = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.to_account_id = a.id THEN  e.amount
             ELSE 0 END)

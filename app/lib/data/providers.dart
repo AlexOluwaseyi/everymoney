@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/cycles.dart';
 import 'db/app_database.dart';
 import 'models.dart';
+import 'ledger.dart';
 import 'repositories/account_repository.dart';
+import 'repositories/books_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/cycle_repository.dart';
 import 'repositories/entry_repository.dart';
@@ -22,6 +24,7 @@ final accountRepositoryProvider = Provider((ref) => AccountRepository(ref.watch(
 final entryRepositoryProvider = Provider((ref) => EntryRepository(ref.watch(databaseProvider)));
 final prefsRepositoryProvider = Provider((ref) => PrefsRepository(ref.watch(databaseProvider)));
 final cycleRepositoryProvider = Provider((ref) => CycleRepository(ref.watch(databaseProvider)));
+final booksRepositoryProvider = Provider((ref) => BooksRepository(ref.watch(databaseProvider)));
 
 /// A StreamProvider turns a Stream into an `AsyncValue` (loading / data /
 /// error) that widgets can render with `.when(...)`.
@@ -48,5 +51,20 @@ final periodEntriesProvider = StreamProvider.family<List<EntryView>, Period>(
 
 /// Every cycle, oldest first.
 final cyclesProvider = StreamProvider<List<Cycle>>((ref) => ref.watch(cycleRepositoryProvider).watchAll());
+
+final rawEntriesProvider = StreamProvider<List<Entry>>((ref) => ref.watch(entryRepositoryProvider).watchAllRaw());
+
+/// The books for a period, recomputed whenever an entry or account changes.
+/// It combines two streams, so it returns an AsyncValue itself: loading until
+/// both have data.
+final ledgerProvider = Provider.family<AsyncValue<PeriodLedger>, Period>((ref, p) {
+  final accounts = ref.watch(accountsProvider);
+  final entries = ref.watch(rawEntriesProvider);
+  if (accounts.hasError) return AsyncError(accounts.error!, accounts.stackTrace!);
+  if (entries.hasError) return AsyncError(entries.error!, entries.stackTrace!);
+  final a = accounts.value, e = entries.value;
+  if (a == null || e == null) return const AsyncLoading();
+  return AsyncData(computeLedger(accounts: [for (final x in a) x.account], entries: e, start: p.start, end: p.end));
+});
 
 final earliestEntryProvider = StreamProvider<DateTime?>((ref) => ref.watch(entryRepositoryProvider).watchEarliest());

@@ -11,7 +11,9 @@ import '../../core/theme.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/books_repository.dart';
 import '../accounts/account_style.dart';
+import '../books/unlock.dart';
 import '../cycles/start_cycle.dart';
 import 'calculator.dart';
 import 'keypad.dart';
@@ -178,17 +180,21 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     setState(() => _saving = true);
     // Grab what we need from `context` before the screen closes.
     final messenger = ScaffoldMessenger.of(context);
-    await ref.read(entryRepositoryProvider).save(EntryDraft(
-          id: widget.entryId,
-          kind: _kind,
-          amount: amount!,
-          accountId: _accountId!,
-          toAccountId: _toAccountId,
-          categoryId: _categoryId,
-          occurredAt: _when,
-          note: _note.text,
-          cycleId: _cycleId,
-        ));
+    final draft = EntryDraft(
+      id: widget.entryId,
+      kind: _kind,
+      amount: amount!,
+      accountId: _accountId!,
+      toAccountId: _toAccountId,
+      categoryId: _categoryId,
+      occurredAt: _when,
+      note: _note.text,
+      cycleId: _cycleId,
+    );
+    if (!await _whileUnlocked(() => ref.read(entryRepositoryProvider).save(draft))) {
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
     await ref.read(prefsRepositoryProvider).set('lastAccountId', _accountId!);
     if (!mounted) return;
 
@@ -216,6 +222,19 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
             content: Text(_editing ? 'Entry updated' : 'Saved ${Money.format(amount)}'),
             duration: const Duration(seconds: 2),
           ));
+  }
+
+  /// Runs [change]; if it hits a balanced cycle, offers to unlock it and
+  /// tries once more. Returns whether the change went through.
+  Future<bool> _whileUnlocked(Future<void> Function() change) async {
+    try {
+      await change();
+      return true;
+    } on CycleLockedException catch (e) {
+      if (!mounted || !await offerUnlock(context, ref.read(booksRepositoryProvider), e)) return false;
+      await change();
+      return true;
+    }
   }
 
   /// Lets an entry count in the cycle before or after the one its time
@@ -260,8 +279,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     final repo = ref.read(entryRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
     final id = widget.entryId!;
-    await repo.delete(id);
-    if (!mounted) return;
+    if (!await _whileUnlocked(() => repo.delete(id)) || !mounted) return;
     context.pop();
     // No "are you sure?" dialog: deleting is instant and undoable instead.
     messenger.showSnackBar(SnackBar(
@@ -340,7 +358,7 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
                               ButtonSegment(value: EntryKind.expense, label: Text('Expense')),
                               ButtonSegment(value: EntryKind.transfer, label: Text('Transfer')),
                             ],
-                            selected: {_kind == EntryKind.adjustment ? EntryKind.expense : _kind},
+                            selected: {_kind},
                             onSelectionChanged: (s) => _setKind(s.first),
                           ),
                           const SizedBox(height: 12),

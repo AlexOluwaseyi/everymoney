@@ -11,9 +11,19 @@ enum AccountKind { bank, wallet, cash, savings, investment, loan }
 
 enum CategoryKind { income, expense }
 
-/// `adjustment` entries are created by "Close & reconcile" when the real
-/// balance differs from what the records say.
-enum EntryKind { income, expense, transfer, adjustment }
+/// Adjustments are created by "Balance the books" when an account's real
+/// balance differs from what the records say: `adjustmentIn` when there is
+/// more money than recorded, `adjustmentOut` when there is less (usually
+/// spending you forgot to record). They have no category.
+enum EntryKind {
+  income,
+  expense,
+  transfer,
+  adjustmentIn,
+  adjustmentOut;
+
+  bool get isAdjustment => this == adjustmentIn || this == adjustmentOut;
+}
 
 /// Columns every synced table shares. They are not needed while data lives
 /// only on the device, but they make adding a sync backend later (Serverpod,
