@@ -1,0 +1,108 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+/// Public because drift copies `uuid.v4()` into the generated file.
+const uuid = Uuid();
+
+/// What kind of place money sits in. `loan` accounts normally carry a
+/// negative balance (money you owe), so repaying a loan is just a transfer
+/// into the loan account.
+enum AccountKind { bank, wallet, cash, savings, investment, loan }
+
+enum CategoryKind { income, expense }
+
+/// `adjustment` entries are created by "Close & reconcile" when the real
+/// balance differs from what the records say.
+enum EntryKind { income, expense, transfer, adjustment }
+
+/// Columns every synced table shares. They are not needed while data lives
+/// only on the device, but they make adding a sync backend later (Serverpod,
+/// Supabase…) a matter of shipping rows, not reshaping data:
+/// - UUID ids can be created offline on any device without clashing.
+/// - `updatedAt` tells a sync engine which copy is newer.
+/// - `deletedAt` is a "soft delete": the row stays so the deletion can sync.
+mixin SyncColumns on Table {
+  TextColumn get id => text().clientDefault(() => uuid.v4())();
+  DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Accounts extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  TextColumn get kind => textEnum<AccountKind>()();
+
+  /// Bank or app, e.g. "GTBank" or "OPay". Optional.
+  TextColumn get institution => text().nullable()();
+
+  /// Balance on [openingAt], in kobo (minor units). Everything after that is
+  /// worked out from entries.
+  IntColumn get openingBalance => integer().withDefault(const Constant(0))();
+  DateTimeColumn get openingAt => dateTime()();
+
+  IntColumn get colorValue => integer()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+class Categories extends Table with SyncColumns {
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  TextColumn get kind => textEnum<CategoryKind>()();
+
+  /// Key into `categoryIcons` (see core/icons.dart).
+  TextColumn get iconKey => text()();
+  IntColumn get colorValue => integer()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+/// A pay cycle. Boundaries are full timestamps, not dates, so a new cycle can
+/// start at the exact moment salary lands, even mid-day.
+class Cycles extends Table with SyncColumns {
+  DateTimeColumn get startAt => dateTime()();
+
+  /// Null while the cycle is still running.
+  DateTimeColumn get endAt => dateTime().nullable()();
+
+  /// Set once the books for this cycle have been balanced and locked.
+  DateTimeColumn get reconciledAt => dateTime().nullable()();
+}
+
+class Entries extends Table with SyncColumns {
+  TextColumn get kind => textEnum<EntryKind>()();
+
+  /// Always positive, in kobo. The [kind] says which way it moves.
+  // ignore: recursive_getters (drift's documented way to write a CHECK)
+  IntColumn get amount => integer().check(amount.isBiggerThanValue(0))();
+
+  /// Income goes into, expenses come out of, transfers leave this account.
+  @ReferenceName('outgoingEntries')
+  TextColumn get accountId => text().references(Accounts, #id)();
+
+  /// Only for transfers: where the money arrives.
+  @ReferenceName('incomingTransfers')
+  TextColumn get toAccountId => text().nullable().references(Accounts, #id)();
+
+  /// Income and expense only. Transfers have no category, which is why
+  /// saving into PiggyVest never counts as spending.
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Normally an entry belongs to whichever cycle its time falls in. Setting
+  /// this pins it to a different cycle ("this was really last cycle's money").
+  TextColumn get cycleId => text().nullable().references(Cycles, #id)();
+}
+
+/// Small key/value settings: currency, expected payday, theme…
+class Prefs extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
