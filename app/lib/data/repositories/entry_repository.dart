@@ -78,7 +78,8 @@ class EntryRepository {
     if (isTransfer && (d.toAccountId == null || d.toAccountId == d.accountId)) {
       throw ArgumentError('A transfer needs two different accounts');
     }
-    if (!isTransfer && d.categoryId == null) throw ArgumentError('Pick a category');
+    final needsCategory = d.kind == EntryKind.income || d.kind == EntryKind.expense;
+    if (needsCategory && d.categoryId == null) throw ArgumentError('Pick a category');
     await _checkUnlocked(d.occurredAt);
     if (d.id != null) {
       final old = await getById(d.id!);
@@ -90,7 +91,7 @@ class EntryRepository {
       amount: Value(d.amount),
       accountId: Value(d.accountId),
       toAccountId: Value(isTransfer ? d.toAccountId : null),
-      categoryId: Value(isTransfer ? null : d.categoryId),
+      categoryId: Value(needsCategory ? d.categoryId : null),
       occurredAt: Value(d.occurredAt),
       note: Value(d.note.trim()),
       cycleId: Value(d.cycleId),

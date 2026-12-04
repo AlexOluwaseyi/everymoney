@@ -13,14 +13,16 @@ import 'account_style.dart';
 
 /// Opens the add/edit account form as a bottom sheet. [initialKind] picks
 /// the type for a new account (e.g. investment, from the Investments page).
-Future<void> showAccountForm(BuildContext context, {Account? existing, AccountKind? initialKind}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled:
-          true, // lets the sheet grow and move up with the keyboard
-      showDragHandle: true,
-      builder: (_) => AccountForm(existing: existing, initialKind: initialKind),
-    );
+Future<void> showAccountForm(
+  BuildContext context, {
+  Account? existing,
+  AccountKind? initialKind,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true, // lets the sheet grow and move up with the keyboard
+  showDragHandle: true,
+  builder: (_) => AccountForm(existing: existing, initialKind: initialKind),
+);
 
 class AccountForm extends ConsumerStatefulWidget {
   const AccountForm({super.key, this.existing, this.initialKind});
@@ -39,6 +41,12 @@ class _AccountFormState extends ConsumerState<AccountForm> {
 
   /// For a new investment: what it's worth now, if not what was put in.
   final _worth = TextEditingController();
+
+  /// Investments pick a platform (or type their own) instead of a bank.
+  late final TextEditingController _platform;
+  String? _type;
+
+  bool get _isInvestment => _kind == AccountKind.investment;
   DateTime? _goalDue;
   String? _institution;
   AccountKind _kind = AccountKind.bank;
@@ -56,6 +64,8 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final a = widget.existing;
     _name = TextEditingController(text: a?.name ?? '');
     _institution = a?.institution;
+    _platform = TextEditingController(text: a?.institution ?? '');
+    _type = a?.investmentType;
     _kind = a?.kind ?? widget.initialKind ?? AccountKind.bank;
     final opening = a?.openingBalance ?? 0;
     // Debts are stored negative (you owe it) but typed as a positive amount.
@@ -82,6 +92,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     _balance.dispose();
     _goal.dispose();
     _worth.dispose();
+    _platform.dispose();
     super.dispose();
   }
 
@@ -111,10 +122,13 @@ class _AccountFormState extends ConsumerState<AccountForm> {
     final goalTarget = goal != null && goal > 0 ? goal : null;
     final goalDue = goalTarget == null ? null : _goalDue;
     final repo = ref.read(accountRepositoryProvider);
-    final name = _name.text.trim();
-    final inst = (_institution?.trim().isEmpty ?? true)
-        ? null
-        : _institution!.trim();
+    final rawInst = _isInvestment ? _platform.text : _institution;
+    final inst = (rawInst?.trim().isEmpty ?? true) ? null : rawInst!.trim();
+    // An investment can go by its platform alone ("Bamboo").
+    final name = _name.text.trim().isEmpty && _isInvestment
+        ? (inst ?? '')
+        : _name.text.trim();
+    final type = _isInvestment ? _type : null;
 
     if (_isEdit) {
       final changes = AccountsCompanion(
@@ -126,6 +140,7 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         colorValue: Value(_color),
         goalTarget: Value(goalTarget),
         goalDueAt: Value(goalDue),
+        investmentType: Value(type),
       );
       try {
         await repo.update(widget.existing!.id, changes);
@@ -145,22 +160,69 @@ class _AccountFormState extends ConsumerState<AccountForm> {
         colorValue: _color,
         goalTarget: goalTarget,
         goalDueAt: goalDue,
+        investmentType: type,
       );
       // Worth more (or less) than was put in: the difference is a gain or
       // loss from day one, so "put in" stays what you actually paid.
-      final worth = _kind == AccountKind.investment ? Money.parse(_worth.text) : null;
+      final worth = _kind == AccountKind.investment
+          ? Money.parse(_worth.text)
+          : null;
       if (worth != null && worth >= 0 && worth != opening) {
         final inv = ref.read(investmentRepositoryProvider);
         try {
           await inv.updateValue(created.id, worth);
         } on CycleLockedException catch (e) {
-          if (mounted && await offerUnlock(context, ref.read(booksRepositoryProvider), e)) {
+          if (mounted &&
+              await offerUnlock(
+                context,
+                ref.read(booksRepositoryProvider),
+                e,
+              )) {
             await inv.updateValue(created.id, worth);
           }
         }
       }
     }
     if (mounted) Navigator.pop(context);
+  }
+
+  /// Platform (the original app's list, or your own) and type, for
+  /// investments.
+  List<Widget> _investmentFields(ThemeData t) {
+    // Platforms you've typed before come back as choices.
+    final used = (ref.watch(accountsProvider).value ?? const [])
+        .map((a) => a.account)
+        .where((a) => a.kind == AccountKind.investment && a.institution != null)
+        .map((a) => a.institution!);
+    final platforms = {...investmentPlatforms, ...used}.toList();
+    return [
+      DropdownMenu<String>(
+        controller: _platform,
+        expandedInsets: EdgeInsets.zero,
+        // Editable: pick from the list, or type a platform that isn't in it.
+        requestFocusOnTap: true,
+        enableFilter: true,
+        label: const Text('Platform'),
+        menuHeight: 320,
+        hintText: 'Choose or type a platform',
+        helperText: 'Not in the list? Type its name.',
+        dropdownMenuEntries: [
+          for (final p in platforms) DropdownMenuEntry(value: p, label: p),
+        ],
+      ),
+      const SizedBox(height: 12),
+      DropdownMenu<String>(
+        initialSelection: _type,
+        expandedInsets: EdgeInsets.zero,
+        label: const Text('Investment type'),
+        menuHeight: 320,
+        onSelected: (v) => setState(() => _type = v),
+        dropdownMenuEntries: [
+          for (final k in investmentTypes)
+            DropdownMenuEntry(value: k, label: k),
+        ],
+      ),
+    ];
   }
 
   @override
@@ -178,50 +240,61 @@ class _AccountFormState extends ConsumerState<AccountForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                _isEdit ? 'Edit account' : 'Add an account',
+                _isEdit
+                    ? 'Edit account'
+                    : (_isInvestment ? 'Add an investment' : 'Add an account'),
                 style: t.textTheme.titleLarge,
               ),
               const SizedBox(height: 16),
-              Autocomplete<String>(
-                initialValue: TextEditingValue(text: _institution ?? ''),
-                optionsBuilder: (v) {
-                  final q = v.text.toLowerCase();
-                  if (q.isEmpty) return const Iterable.empty();
-                  return institutions.keys.where(
-                    (n) => n.toLowerCase().contains(q),
-                  );
-                },
-                onSelected: (n) => setState(() {
-                  _institution = n;
-                  _kind = institutions[n] ?? _kind;
-                  if (_name.text.trim().isEmpty) _name.text = n;
-                }),
-                fieldViewBuilder: (context, controller, focus, onSubmit) =>
-                    TextField(
-                      controller: controller,
-                      focusNode: focus,
-                      onChanged: (v) => _institution = v,
-                      decoration: InputDecoration(
-                        labelText: 'Bank or app (optional)',
-                        hintText: _kind == AccountKind.investment
-                            ? 'e.g. Bamboo, Risevest, Meristem'
-                            : 'e.g. Access Bank, OPay, PiggyVest',
-                        border: const OutlineInputBorder(),
+              if (_isInvestment)
+                ..._investmentFields(t)
+              else
+                Autocomplete<String>(
+                  initialValue: TextEditingValue(text: _institution ?? ''),
+                  optionsBuilder: (v) {
+                    final q = v.text.toLowerCase();
+                    if (q.isEmpty) return const Iterable.empty();
+                    return institutions.keys.where(
+                      (n) => n.toLowerCase().contains(q),
+                    );
+                  },
+                  onSelected: (n) => setState(() {
+                    _institution = n;
+                    _kind = institutions[n] ?? _kind;
+                    if (_name.text.trim().isEmpty) _name.text = n;
+                  }),
+                  fieldViewBuilder: (context, controller, focus, onSubmit) =>
+                      TextField(
+                        controller: controller,
+                        focusNode: focus,
+                        onChanged: (v) => _institution = v,
+                        decoration: InputDecoration(
+                          labelText: 'Bank or app (optional)',
+                          hintText: _kind == AccountKind.investment
+                              ? 'e.g. Bamboo, Risevest, Meristem'
+                              : 'e.g. Access Bank, OPay, PiggyVest',
+                          border: const OutlineInputBorder(),
+                        ),
                       ),
-                    ),
-              ),
+                ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _name,
                 maxLength: 60,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Account name',
-                  hintText: 'e.g. Access Salary',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: _isInvestment ? 'Name (optional)' : 'Account name',
+                  hintText: _isInvestment
+                      ? 'e.g. US stocks. Leave empty to use the platform'
+                      : 'e.g. Access Salary',
+                  border: const OutlineInputBorder(),
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Give the account a name'
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) &&
+                        !(_isInvestment && _platform.text.trim().isNotEmpty)
+                    ? (_isInvestment
+                          ? 'Choose a platform or type a name'
+                          : 'Give the account a name')
                     : null,
               ),
               const SizedBox(height: 4),
@@ -269,7 +342,9 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _worth,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: 'What it’s worth now (optional)',
                     hintText: 'Same as what you put in',
@@ -279,7 +354,11 @@ class _AccountFormState extends ConsumerState<AccountForm> {
                     border: const OutlineInputBorder(),
                   ),
                   validator: (v) =>
-                      (v == null || v.trim().isEmpty || (Money.parse(v) ?? -1) >= 0) ? null : 'Enter a number',
+                      (v == null ||
+                          v.trim().isEmpty ||
+                          (Money.parse(v) ?? -1) >= 0)
+                      ? null
+                      : 'Enter a number',
                 ),
               ],
               const SizedBox(height: 8),

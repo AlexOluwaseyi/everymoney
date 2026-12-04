@@ -162,6 +162,8 @@ class _BooksCardState extends ConsumerState<BooksCard> {
                       signed: true,
                       color: ledger.valueChangeNet < 0 ? money.expense : money.income,
                     ),
+                  if (ledger.topUps != 0)
+                    line('+ Put into investments from outside', ledger.topUps, color: money.income),
                   const Divider(height: 12),
                   line(
                     running

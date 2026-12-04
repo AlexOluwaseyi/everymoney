@@ -8,7 +8,7 @@ import '../../data/investments.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/books_repository.dart';
 import '../books/unlock.dart';
-import '../entries/new_entry.dart';
+import 'top_up.dart';
 import 'value_chart.dart';
 
 /// Put in / worth now / gain or loss, side by side.
@@ -68,9 +68,9 @@ class InvestmentActions extends ConsumerWidget {
         label: const Text('Update value'),
       ),
       OutlinedButton.icon(
-        // A top-up moves money from one of your accounts, so it is a
-        // transfer: it adds to "put in" and never counts as spending.
-        onPressed: () => openNewEntry(context, ref, toAccountId: account.id),
+        // Already paid in your investment app, or from one of your accounts
+        // here: either way it adds to "put in" and never counts as spending.
+        onPressed: () => showTopUp(context, account),
         icon: const Icon(Icons.add, size: 18),
         label: const Text('Top up'),
       ),

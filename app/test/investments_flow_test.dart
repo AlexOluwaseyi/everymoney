@@ -54,7 +54,7 @@ void main() {
     expect(find.text('All investments'), findsOneWidget);
   });
 
-  testWidgets('Top up starts a transfer into the holding', (tester) async {
+  testWidgets('Top up records money already paid outside, or moves it from an account', (tester) async {
     await pumpApp(tester, seed: (db) async {
       final accounts = AccountRepository(db);
       await accounts.create(
@@ -63,18 +63,77 @@ void main() {
           name: 'Bamboo', kind: AccountKind.investment, openingBalance: 20000000, openingAt: longAgo, colorValue: 0);
     });
     await openInvestments(tester);
+
+    // Outside the app is the default: nothing here goes down.
     await tester.tap(find.text('Top up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount you put in'), '50000');
+    await tester.ensureVisible(find.text('Record top-up'));
+    await tester.tap(find.text('Record top-up'));
     await settleWithDb(tester);
-
-    await tapKey(tester, '5');
-    await tapKey(tester, '0');
-    await tapKey(tester, '0');
-    await tapKey(tester, '0');
-    await tapKey(tester, '0');
-    await tester.tap(find.text('SAVE'));
-    await settleWithDb(tester);
-
     expect(find.textContaining('You put in ₦250,000.00; it is worth ₦250,000.00 now'), findsOneWidget);
+
+    // From an account: a transfer, so Access goes down.
+    await tester.tap(find.text('Top up'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount you put in'), '30000');
+    await tester.tap(find.byType(DropdownMenu<String?>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Access (').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Record top-up'));
+    await tester.tap(find.text('Record top-up'));
+    await settleWithDb(tester);
+    expect(find.textContaining('You put in ₦280,000.00'), findsOneWidget);
+
+    await tester.tap(find.text('Accounts'));
+    await settleWithDb(tester);
+    expect(find.text('₦970,000.00'), findsWidgets);
+
+    // A top-up opens its own form from the records, to fix or remove it.
+    await tester.tap(find.text('Bamboo'));
+    await settleWithDb(tester);
+    await tester.scrollUntilVisible(find.text('Top-up'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Top-up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit top-up of Bamboo'), findsOneWidget);
+    await tester.ensureVisible(find.text('Remove this top-up'));
+    await tester.tap(find.text('Remove this top-up'));
+    await settleWithDb(tester);
+    expect(find.text('Top-up removed'), findsOneWidget);
+  });
+
+  testWidgets('a holding takes a platform from the list or a custom one, and a type', (tester) async {
+    await pumpApp(tester);
+    await openInvestments(tester);
+    await tester.tap(find.text('New holding'));
+    await tester.pumpAndSettle();
+
+    // A platform that isn't in the list, typed in.
+    await tester.enterText(find.widgetWithText(TextField, 'Platform'), 'Afriex Invest');
+    await tester.tap(find.widgetWithText(DropdownMenu<String>, 'Investment type'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(MenuItemButton, 'Crypto').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crypto').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount you put in'), '100000');
+    await tester.ensureVisible(find.text('Add account'));
+    await tester.tap(find.text('Add account'));
+    await settleWithDb(tester);
+
+    // No name given: it goes by the platform, with the type underneath.
+    expect(find.text('Afriex Invest'), findsOneWidget);
+    expect(find.text('Crypto'), findsOneWidget);
+
+    // Next time, the custom platform is in the list.
+    await tester.tap(find.text('New holding'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextField, 'Platform'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Platform'), 'Afr');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'Afriex Invest').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a new holding worth more than was put in starts with a gain', (tester) async {
@@ -85,7 +144,7 @@ void main() {
     await tester.tap(find.text('New holding'));
     await tester.pumpAndSettle();
     expect(find.text('Amount you put in'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Account name'), 'Risevest dollar fund');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Name (optional)'), 'Risevest dollar fund');
     await tester.enterText(find.widgetWithText(TextFormField, 'Amount you put in'), '200000');
     await tester.enterText(find.widgetWithText(TextFormField, 'What it’s worth now (optional)'), '230000');
     await tester.ensureVisible(find.text('Add account'));

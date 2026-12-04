@@ -90,4 +90,23 @@ void main() {
     final s = await summary();
     expect((s.putIn, s.value), (h.last.putIn, h.last.value));
   });
+
+  test('a top-up from outside raises put in and value, not income or any other account', () async {
+    await EntryRepository(db).save(EntryDraft(
+        kind: EntryKind.topUp, amount: 10000000, accountId: bamboo.id, occurredAt: now, note: 'Paid in Bamboo'));
+
+    expect(await balance('Bamboo'), 60000000);
+    expect(await balance('Access'), 70000000); // only the earlier transfer
+    final s = await summary();
+    expect((s.putIn, s.value, s.gain), (60000000, 60000000, 0));
+    expect(valueHistory(bamboo, await db.select(db.entries).get()).last.putIn, 60000000);
+
+    final ledger = computeLedger(
+        accounts: await db.select(db.accounts).get(), entries: await db.select(db.entries).get(), start: DateTime(2026, 12));
+    expect((ledger.income, ledger.topUps), (0, 10000000));
+    expect(ledger.cf, ledger.cfFromFlows);
+
+    final v = verdictOf(await EntryRepository(db).watch(from: DateTime(2026, 12)).first);
+    expect((v.income, v.net, v.savedNet), (0, 0, 10000000));
+  });
 }

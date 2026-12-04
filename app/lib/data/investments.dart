@@ -64,7 +64,7 @@ List<ValuePoint> valueHistory(Account a, Iterable<Entry> entries) {
     final incoming = e.toAccountId == a.id && e.kind == EntryKind.transfer;
     final delta = switch (e.kind) {
       EntryKind.transfer => incoming ? e.amount : -e.amount,
-      EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain => e.amount,
+      EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain || EntryKind.topUp => e.amount,
       EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss => -e.amount,
     };
     value += delta;

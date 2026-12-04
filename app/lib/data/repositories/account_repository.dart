@@ -23,7 +23,7 @@ class AccountRepository {
       SELECT a.*,
         a.opening_balance + COALESCE((
           SELECT SUM(CASE
-            WHEN e.kind IN ('income', 'adjustmentIn', 'gain')  AND e.account_id = a.id THEN  e.amount
+            WHEN e.kind IN ('income', 'adjustmentIn', 'gain', 'topUp') AND e.account_id = a.id THEN  e.amount
             WHEN e.kind IN ('expense', 'adjustmentOut', 'loss') AND e.account_id = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.account_id    = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.to_account_id = a.id THEN  e.amount
@@ -56,6 +56,7 @@ class AccountRepository {
     required int colorValue,
     int? goalTarget,
     DateTime? goalDueAt,
+    String? investmentType,
   }) async {
     final count = await _db.accounts.count().getSingle();
     return _db.into(_db.accounts).insertReturning(AccountsCompanion.insert(
@@ -68,6 +69,7 @@ class AccountRepository {
           sortOrder: Value(count),
           goalTarget: Value(goalTarget),
           goalDueAt: Value(goalDueAt),
+          investmentType: Value(investmentType),
         ));
   }
 

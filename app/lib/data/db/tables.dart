@@ -45,7 +45,13 @@ enum EntryKind {
   /// account's balance but isn't income or spending, so it doesn't decide
   /// whether you gained or lost in a cycle; it's reported separately.
   gain,
-  loss;
+  loss,
+
+  /// Money put into an investment from outside the app's accounts: you paid
+  /// it in your investment app (or it came from an account you don't track)
+  /// and just want it recorded. It raises what you've put in, but it isn't
+  /// income, so it doesn't decide whether you gained or lost in a cycle.
+  topUp;
 
   bool get isAdjustment => this == adjustmentIn || this == adjustmentOut;
   bool get isValueChange => this == gain || this == loss;
@@ -91,6 +97,10 @@ class Accounts extends Table with SyncColumns {
   /// optionally, by when. Null on ordinary accounts.
   IntColumn get goalTarget => integer().nullable()();
   DateTimeColumn get goalDueAt => dateTime().nullable()();
+
+  /// Investments only: what it is (stocks, T-bills, crypto…). The platform
+  /// it's held on is [institution].
+  TextColumn get investmentType => text().nullable()();
 }
 
 class Categories extends Table with SyncColumns {

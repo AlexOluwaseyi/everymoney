@@ -99,7 +99,8 @@ class InvestmentsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
-                'Top-ups are transfers from one of your accounts, so they never count as spending. '
+                'Top-ups you already paid in your investment app are just recorded; top-ups from an '
+                'account here are transfers. Neither counts as spending or income. '
                 'Value updates are saved as gains or losses, which change your balances but not '
                 'whether you gained or lost on your pay.',
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
@@ -140,9 +141,9 @@ class _HoldingCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(a.name, style: t.textTheme.titleSmall),
-                        if (a.institution != null && a.institution != a.name)
+                        if (investmentLabel(a) case final label?)
                           Text(
-                            a.institution!,
+                            label,
                             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                           ),
                       ],
@@ -161,4 +162,13 @@ class _HoldingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Bamboo · US stocks": the platform (unless it's also the name) and type.
+String? investmentLabel(Account a) {
+  final parts = [
+    if (a.institution != null && a.institution != a.name) a.institution!,
+    if (a.investmentType != null) a.investmentType!,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }

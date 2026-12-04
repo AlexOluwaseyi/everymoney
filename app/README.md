@@ -16,9 +16,10 @@ no server.
 - **Analysis:** gaining or losing each cycle, income vs spending over time,
   categories ranked.
 - **Budgets** per category per cycle, copied forward in one tap.
-- **Investments:** every holding with what you put in, what it's worth, the
-  gain or loss and its return; update the value, top up, and see how each one
-  has grown over time.
+- **Investments:** every holding (platform and type, as in the original)
+  with what you put in, what it's worth, the gain or loss and its return.
+  Update the value, record top-ups (already paid in your investment app, or
+  moved from one of your accounts), and see how each one has grown.
 - **Goals** and a **plan** for the next cycle.
 - **Backup / restore**, import from the original EveryDay Mo, and import of
   bank alerts and CSV statements.

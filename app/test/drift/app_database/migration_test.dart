@@ -10,6 +10,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -96,6 +97,27 @@ void main() {
       validateItems: (newDb) async {
         final a = await newDb.select(newDb.accounts).getSingle();
         expect((a.name, a.openingBalance, a.goalTarget, a.goalDueAt), ('PiggyVest', 70000000, null, null));
+      },
+    );
+  });
+
+  // Accounts gained an investment type; existing investments keep their
+  // platform and balance and simply have no type yet.
+  test('migration from v3 to v4 keeps investments, with no type set', () async {
+    const t = 1795000000;
+    const account = v3.AccountsData(
+        id: 'inv', createdAt: t, updatedAt: t, name: 'US stocks', kind: 'investment', institution: 'Bamboo',
+        openingBalance: 20000000, openingAt: t, colorValue: 0xFF7C3AED, archived: 0, sortOrder: 0);
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) => batch.insert(oldDb.accounts, account),
+      validateItems: (newDb) async {
+        final a = await newDb.select(newDb.accounts).getSingle();
+        expect((a.institution, a.openingBalance, a.investmentType), ('Bamboo', 20000000, null));
       },
     );
   });
