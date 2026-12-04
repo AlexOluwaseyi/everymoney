@@ -113,6 +113,52 @@
     }
   </script>
   <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+  <!--
+    The loading screen: the app's name and a progress bar under the splash
+    logo, and after a few seconds a note that the first visit is slower.
+    It goes when the splash logo goes: the app removes that once its
+    database has answered (see FlutterNativeSplash in lib/main.dart).
+    Our own ids, so "dart run flutter_native_splash:create" leaves it alone.
+  -->
+  <style id="app-loading-style">
+    #app-loading {
+      position: absolute;
+      top: calc(50% + 84px);
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #1D1B20;
+    }
+    /* The logo has a white background: rounded, it reads as an app icon. */
+    #splash img { border-radius: 28px; }
+    #app-loading .name { font-size: 20px; font-weight: 500; margin: 0 0 16px; }
+    #app-loading .bar {
+      width: 160px; height: 4px; margin: 0 auto; border-radius: 2px;
+      background: #E8DEF8; overflow: hidden; position: relative;
+    }
+    #app-loading .bar::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 40%;
+      border-radius: 2px; background: #7C3AED;
+      animation: app-loading-slide 1.2s ease-in-out infinite;
+    }
+    @keyframes app-loading-slide { from { left: -40%; } to { left: 100%; } }
+    #app-loading .hint {
+      font-size: 14px; line-height: 20px; color: #49454F;
+      max-width: 280px; margin: 16px auto 0; padding: 0 16px;
+      opacity: 0; transition: opacity .4s;
+    }
+    #app-loading.slow .hint { opacity: 1; }
+    @media (prefers-color-scheme: dark) {
+      #app-loading { color: #E6E0E9; }
+      #app-loading .bar { background: #4A4458; }
+      #app-loading .bar::after { background: #A78BFA; }
+      #app-loading .hint { color: #CAC4D0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #app-loading .bar::after { animation: none; left: 30%; }
+    }
+  </style>
 </head>
 <body>
   <picture id="splash">
@@ -128,6 +174,25 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <div id="app-loading" role="status" aria-live="polite">
+    <p class="name">EveryDay Mo</p>
+    <div class="bar" aria-hidden="true"></div>
+    <p class="hint">The first visit takes a little longer while the app downloads. Next time it opens straight away.</p>
+  </div>
+  <script id="app-loading-script">
+    (function () {
+      var loading = document.getElementById("app-loading");
+      // Only mention the wait if there is one.
+      var slow = setTimeout(function () { loading.classList.add("slow"); }, 3000);
+      // Leave together with the splash logo.
+      new MutationObserver(function (_, observer) {
+        if (document.getElementById("splash")) return;
+        clearTimeout(slow);
+        loading.remove();
+        observer.disconnect();
+      }).observe(document.body, { childList: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async=""></script>
 
 
