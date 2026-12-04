@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/cycles.dart';
 import '../../core/dates.dart';
 import '../db/app_database.dart';
 
@@ -64,6 +65,7 @@ class CycleRepository {
         final all = await _all();
         final i = all.indexWhere((c) => c.id == id);
         if (i < 0) return;
+        _refuseIfLocked([all[i], if (i > 0) all[i - 1]]);
         if (i > 0) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(all[i].endAt)));
         await _write(id, CyclesCompanion(deletedAt: Value(DateTime.now())));
         // Entries pinned to this cycle go back to counting by their date.
@@ -79,6 +81,7 @@ class CycleRepository {
         final i = all.indexWhere((c) => c.id == id);
         if (i < 0) return;
         final c = all[i];
+        _refuseIfLocked([c, if (i > 0) all[i - 1]]);
         if (i > 0 && !newStart.isAfter(all[i - 1].startAt)) {
           throw CycleException('That is before the previous cycle began (${fmtDate(all[i - 1].startAt)}).');
         }
@@ -91,6 +94,15 @@ class CycleRepository {
         await _write(id, CyclesCompanion(startAt: Value(newStart)));
         if (i > 0) await _write(all[i - 1].id, CyclesCompanion(endAt: Value(newStart)));
       });
+
+  /// Balanced cycles can't have their start or end moved.
+  void _refuseIfLocked(List<Cycle> affected) {
+    for (final c in affected) {
+      if (c.reconciledAt != null) {
+        throw CycleException('The books for ${cycleLabel(c)} are balanced. Unlock them first (Cycles → ⋮ → Unlock books).');
+      }
+    }
+  }
 
   Future<void> _write(String id, CyclesCompanion changes) =>
       (_db.update(_db.cycles)..where((c) => c.id.equals(id)))

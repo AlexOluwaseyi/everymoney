@@ -1,0 +1,117 @@
+import 'db/app_database.dart';
+
+/// One account's books for a period.
+class AccountLedger {
+  AccountLedger(this.account);
+  final Account account;
+
+  /// Brought forward: the balance at the moment the period started.
+  int bf = 0;
+
+  /// Everything that came into / went out of this account during the period,
+  /// including transfers and balance checks.
+  int moneyIn = 0;
+  int moneyOut = 0;
+
+  /// Carried forward: the balance at the moment the period ended.
+  int get cf => bf + moneyIn - moneyOut;
+
+  bool get touched => bf != 0 || moneyIn != 0 || moneyOut != 0;
+}
+
+/// The books for a period, across all accounts.
+class PeriodLedger {
+  PeriodLedger(this.accounts);
+  final List<AccountLedger> accounts;
+
+  int income = 0;
+  int spent = 0;
+  int adjustmentsIn = 0;
+  int adjustmentsOut = 0;
+
+  int get bf => accounts.fold(0, (s, a) => s + a.bf);
+  int get cf => accounts.fold(0, (s, a) => s + a.cf);
+  int get adjustmentsNet => adjustmentsIn - adjustmentsOut;
+
+  /// Transfers move money between your own accounts, so across all accounts
+  /// they cancel out. That is why this identity always holds:
+  /// c/f = b/f + income − spent ± balance checks.
+  int get cfFromFlows => bf + income - spent + adjustmentsNet;
+}
+
+/// Works out the books for `[start, end)`. A null [start] means "from the
+/// beginning", a null [end] means "with no end" (includes future-dated entries).
+///
+/// The rule for an account's balance at a moment T:
+///
+///     balance(T) = opening balance + (entries before T) − (entries before opening time)
+///
+/// For T after the opening time that is the opening balance plus everything
+/// since. For T before it, it works backwards from the opening balance. Either
+/// way, `balance(T2) − balance(T1)` is exactly the entries between T1 and T2,
+/// so one period's c/f is always the next period's b/f.
+///
+/// Times, not cycle pins, decide b/f and c/f: they describe where the money
+/// actually was. Pins only change which cycle's income/spending an entry is
+/// counted in.
+PeriodLedger computeLedger({
+  required List<Account> accounts,
+  required List<Entry> entries,
+  DateTime? start,
+  DateTime? end,
+}) {
+  final byId = {for (final a in accounts) a.id: AccountLedger(a)};
+  for (final l in byId.values) {
+    l.bf = l.account.openingBalance;
+  }
+  final ledger = PeriodLedger(byId.values.toList());
+
+  bool before(DateTime t, DateTime? limit) => limit != null && t.isBefore(limit);
+
+  /// Applies [amount] (signed) to one account for an entry at time [t].
+  void apply(String accountId, int amount, DateTime t) {
+    final l = byId[accountId];
+    if (l == null) return;
+    // Opening-time correction: entries before the opening are already in it.
+    if (t.isBefore(l.account.openingAt)) l.bf -= amount;
+    if (before(t, start)) {
+      l.bf += amount;
+    } else if (end == null || t.isBefore(end)) {
+      if (amount > 0) {
+        l.moneyIn += amount;
+      } else {
+        l.moneyOut -= amount;
+      }
+    }
+  }
+
+  for (final e in entries) {
+    if (e.deletedAt != null) continue;
+    final t = e.occurredAt, a = e.amount;
+    switch (e.kind) {
+      case EntryKind.income || EntryKind.adjustmentIn:
+        apply(e.accountId, a, t);
+      case EntryKind.expense || EntryKind.adjustmentOut:
+        apply(e.accountId, -a, t);
+      case EntryKind.transfer:
+        apply(e.accountId, -a, t);
+        if (e.toAccountId != null) apply(e.toAccountId!, a, t);
+    }
+    final inWindow = !before(t, start) && (end == null || t.isBefore(end));
+    if (inWindow) {
+      switch (e.kind) {
+        case EntryKind.income:
+          ledger.income += a;
+        case EntryKind.expense:
+          ledger.spent += a;
+        case EntryKind.adjustmentIn:
+          ledger.adjustmentsIn += a;
+        case EntryKind.adjustmentOut:
+          ledger.adjustmentsOut += a;
+        case EntryKind.transfer:
+          break;
+      }
+    }
+  }
+  return ledger;
+}

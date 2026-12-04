@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,9 @@ import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models.dart';
+import '../../data/providers.dart';
+import '../../data/repositories/books_repository.dart';
+import '../books/unlock.dart';
 
 /// Entries grouped under day headers ("Oct 18, Sunday"), newest first.
 ///
@@ -60,20 +64,47 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-class EntryTile extends StatelessWidget {
+class EntryTile extends ConsumerWidget {
   const EntryTile(this.view, {super.key, this.forAccountId});
 
   final EntryView view;
   final String? forAccountId;
 
+  /// Balance checks aren't edited like normal entries (they have no
+  /// category); they can only be removed.
+  Future<void> _openAdjustment(BuildContext context, WidgetRef ref) async {
+    final e = view.entry;
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Balance check'),
+        content: Text('${Money.format(view.signedAmount(), signed: true)} on ${view.account.name}.\n\n${e.note}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (remove != true || !context.mounted) return;
+    final repo = ref.read(entryRepositoryProvider);
+    try {
+      await repo.delete(e.id);
+    } on CycleLockedException catch (x) {
+      if (context.mounted && await offerUnlock(context, ref.read(booksRepositoryProvider), x)) await repo.delete(e.id);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
     final money = context.money;
     final e = view.entry;
     final isTransfer = e.kind == EntryKind.transfer;
 
-    final (Color color, IconData icon, String title) = isTransfer
+    final isAdjustment = e.kind.isAdjustment;
+    final (Color color, IconData icon, String title) = isAdjustment
+        ? (t.colorScheme.outline, Icons.balance, 'Balance check')
+        : isTransfer
         ? (money.transfer, Icons.swap_horiz, 'Transfer')
         : (
             Color(view.category?.colorValue ?? 0xFF78716C),
@@ -96,7 +127,7 @@ class EntryTile extends StatelessWidget {
     }
 
     return ListTile(
-      onTap: () => context.push('/entry/${e.id}'),
+      onTap: () => isAdjustment ? _openAdjustment(context, ref) : context.push('/entry/${e.id}'),
       leading: CircleAvatar(backgroundColor: color, foregroundColor: Colors.white, child: Icon(icon, size: 20)),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),

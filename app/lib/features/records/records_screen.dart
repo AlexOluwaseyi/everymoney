@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/cycles.dart';
@@ -7,6 +8,7 @@ import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../books/books_card.dart';
 import '../cycles/cycle_button.dart';
 import '../cycles/start_cycle.dart';
 import '../entries/entry_list.dart';
@@ -49,6 +51,7 @@ class RecordsScreen extends ConsumerWidget {
     // Decide what period to show and how to step to its neighbours.
     final PeriodInfo current;
     VoidCallback? onPrevious, onNext;
+    PeriodInfo? unbalancedPrevious;
     final bool usingCycles = cycles != null && cycles.isNotEmpty;
 
     if (usingCycles) {
@@ -57,6 +60,10 @@ class RecordsScreen extends ConsumerWidget {
       final i = (pick == null || pick >= periods.length) ? periods.length - 1 : pick;
       current = periods[i];
       final sel = ref.read(selectedCycleProvider.notifier);
+      // Viewing the running cycle and the one before hasn't been balanced?
+      if (current.isOpenCycle && i > 0 && periods[i - 1].cycle?.reconciledAt == null && periods[i - 1].cycle != null) {
+        unbalancedPrevious = periods[i - 1];
+      }
       if (i > 0) onPrevious = () => sel.select(i - 1);
       if (i < periods.length - 1) onNext = () => sel.select(i + 1 == periods.length - 1 ? null : i + 1);
     } else {
@@ -94,6 +101,22 @@ class RecordsScreen extends ConsumerWidget {
           ),
           if (cycles != null && !usingCycles && hasAccounts)
             SliverToBoxAdapter(child: _CycleIntro(onStart: startCycle)),
+          if (unbalancedPrevious != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.balance),
+                    title: Text('Balance the books for ${unbalancedPrevious.label}?'),
+                    subtitle: const Text('Check each account’s real balance at the end of last cycle.'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/balance?cycle=${unbalancedPrevious!.cycle!.id}'),
+                  ),
+                ),
+              ),
+            ),
+          if (hasAccounts) SliverToBoxAdapter(child: BooksCard(key: ValueKey(current.period), info: current)),
           ...entries.when(
             loading: () => [const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))],
             error: (e, _) => [SliverToBoxAdapter(child: Text('$e'))],

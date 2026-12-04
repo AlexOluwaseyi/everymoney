@@ -48,7 +48,7 @@ class CyclesScreen extends ConsumerWidget {
   }
 }
 
-enum _Action { moveStart, remove }
+enum _Action { moveStart, remove, unlock }
 
 class _CycleTile extends ConsumerWidget {
   const _CycleTile(this.cycle, {required this.number, required this.isFirst});
@@ -89,7 +89,12 @@ class _CycleTile extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await ref.read(cycleRepositoryProvider).remove(cycle.id);
+    if (ok != true) return;
+    try {
+      await ref.read(cycleRepositoryProvider).remove(cycle.id);
+    } on CycleException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
@@ -102,16 +107,29 @@ class _CycleTile extends ConsumerWidget {
         foregroundColor: open ? t.colorScheme.onPrimary : t.colorScheme.onSurfaceVariant,
         child: Text('$number'),
       ),
-      title: Text(cycleLabel(cycle)),
+      title: Row(
+        children: [
+          Flexible(child: Text(cycleLabel(cycle))),
+          if (cycle.reconciledAt != null) ...[
+            const SizedBox(width: 6),
+            Tooltip(message: 'Books balanced', child: Icon(Icons.verified_outlined, size: 18, color: t.colorScheme.primary)),
+          ],
+        ],
+      ),
       subtitle: Text(open
           ? cycleDetail(cycle)
           : '${cycleDetail(cycle)} · ${fmtDate(cycle.startAt)}, ${fmtTime(cycle.startAt)} → ${fmtDate(cycle.endAt!)}, ${fmtTime(cycle.endAt!)}'),
       trailing: PopupMenuButton<_Action>(
         tooltip: 'Cycle options',
-        onSelected: (a) => a == _Action.moveStart ? _moveStart(context, ref) : _remove(context, ref),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: _Action.moveStart, child: Text('Change start time')),
-          PopupMenuItem(value: _Action.remove, child: Text('Remove')),
+        onSelected: (a) => switch (a) {
+          _Action.moveStart => _moveStart(context, ref),
+          _Action.remove => _remove(context, ref),
+          _Action.unlock => ref.read(booksRepositoryProvider).unlock(cycle.id),
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: _Action.moveStart, child: Text('Change start time')),
+          const PopupMenuItem(value: _Action.remove, child: Text('Remove')),
+          if (cycle.reconciledAt != null) const PopupMenuItem(value: _Action.unlock, child: Text('Unlock books')),
         ],
       ),
     );
