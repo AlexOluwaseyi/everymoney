@@ -24,7 +24,7 @@ class AccountRepository {
         a.opening_balance + COALESCE((
           SELECT SUM(CASE
             WHEN e.kind IN ('income', 'adjustmentIn', 'gain', 'topUp') AND e.account_id = a.id THEN  e.amount
-            WHEN e.kind IN ('expense', 'adjustmentOut', 'loss') AND e.account_id = a.id THEN -e.amount
+            WHEN e.kind IN ('expense', 'adjustmentOut', 'loss', 'withdrawal') AND e.account_id = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.account_id    = a.id THEN -e.amount
             WHEN e.kind = 'transfer' AND e.to_account_id = a.id THEN  e.amount
             ELSE 0 END)
@@ -104,6 +104,50 @@ class AccountRepository {
       ..where(e.deletedAt.isNull() & (e.accountId.equals(id) | e.toAccountId.equals(id)));
     return (await q.map((r) => r.read(e.id.count())!).getSingle()) > 0;
   }
+
+  /// Deletes an account *and every record touching it*, as if it had never
+  /// been added: for one added by mistake. Transfers to or from it go too,
+  /// so the other accounts' balances change back. Returns the deletion time,
+  /// which [restoreWithRecords] needs to undo exactly this.
+  ///
+  /// Throws [BooksLockedException] if that would change balanced books.
+  Future<DateTime> deleteWithRecords(String id) => _db.transaction(() async {
+    final e = _db.entries;
+    final touching = e.deletedAt.isNull() & (e.accountId.equals(id) | e.toAccountId.equals(id));
+    final records = await (_db.select(e)..where((_) => touching)).get();
+    final account = await getById(id);
+    final locked = await BooksRepository.lockedCycles(_db);
+    final affected = account != null && account.openingBalance != 0
+        ? locked
+        : [
+            for (final c in locked)
+              if (records.any(
+                (r) => !r.occurredAt.isBefore(c.startAt) && (c.endAt == null || r.occurredAt.isBefore(c.endAt!)),
+              ))
+                c,
+          ];
+    if (affected.isNotEmpty) throw BooksLockedException(affected);
+
+    final now = DateTime.now();
+    await (_db.update(e)..where((_) => touching)).write(EntriesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    await (_db.update(
+      _db.accounts,
+    )..where((a) => a.id.equals(id))).write(AccountsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    return now;
+  });
+
+  /// Undoes [deleteWithRecords]: brings back the account and the records
+  /// deleted with it (and only those).
+  Future<void> restoreWithRecords(String id, DateTime deletedAt) => _db.transaction(() async {
+    final e = _db.entries;
+    final now = DateTime.now();
+    await (_db.update(e)
+          ..where((x) => x.deletedAt.equals(deletedAt) & (x.accountId.equals(id) | x.toAccountId.equals(id))))
+        .write(EntriesCompanion(deletedAt: const Value(null), updatedAt: Value(now)));
+    await (_db.update(
+      _db.accounts,
+    )..where((a) => a.id.equals(id))).write(AccountsCompanion(deletedAt: const Value(null), updatedAt: Value(now)));
+  });
 
   /// Soft delete: the row stays, marked deleted, so it can sync later.
   Future<void> delete(String id) => update(id, AccountsCompanion(deletedAt: Value(DateTime.now())));

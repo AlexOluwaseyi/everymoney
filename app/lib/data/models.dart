@@ -22,7 +22,7 @@ class EntryView {
     final a = entry.amount;
     return switch (entry.kind) {
       EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain || EntryKind.topUp => a,
-      EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss => -a,
+      EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss || EntryKind.withdrawal => -a,
       EntryKind.transfer when accountId == null => 0,
       EntryKind.transfer => entry.toAccountId == accountId ? a : -a,
     };
@@ -80,7 +80,8 @@ class PeriodTotals {
               EntryKind.adjustmentOut ||
               EntryKind.gain ||
               EntryKind.loss ||
-              EntryKind.topUp:
+              EntryKind.topUp ||
+              EntryKind.withdrawal:
           break;
       }
     }

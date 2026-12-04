@@ -52,7 +52,7 @@ class _ValueChartState extends State<ValueChart> {
           runSpacing: 4,
           children: [
             LegendItem(color: valueColor, label: 'Worth'),
-            const LegendItem(color: _putInGrey, label: 'Put in (dashed)'),
+            const LegendItem(color: _putInGrey, label: 'Net put in (dashed)'),
           ],
         ),
         const SizedBox(height: 8),
@@ -105,7 +105,7 @@ class _ValueChartState extends State<ValueChart> {
                 text: 'worth ${Money.format(p.value)}',
                 style: t.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
               ),
-              TextSpan(text: ', put in ${Money.format(p.putIn)}, ', style: t.textTheme.bodySmall),
+              TextSpan(text: ', net put in ${Money.format(p.putIn)}, ', style: t.textTheme.bodySmall),
               TextSpan(
                 text: '${p.gain >= 0 ? 'gain' : 'loss'} ${Money.format(p.gain, signed: true)}',
                 style: t.textTheme.bodySmall?.copyWith(color: gainColor),

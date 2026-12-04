@@ -51,7 +51,13 @@ enum EntryKind {
   /// it in your investment app (or it came from an account you don't track)
   /// and just want it recorded. It raises what you've put in, but it isn't
   /// income, so it doesn't decide whether you gained or lost in a cycle.
-  topUp;
+  topUp,
+
+  /// Money taken out of an investment to somewhere outside the app's
+  /// accounts (cashed out to an account you don't track). The mirror of
+  /// [topUp]: not spending, so it doesn't decide whether you gained or lost.
+  /// (Withdrawing into one of your accounts is a transfer.)
+  withdrawal;
 
   bool get isAdjustment => this == adjustmentIn || this == adjustmentOut;
   bool get isValueChange => this == gain || this == loss;

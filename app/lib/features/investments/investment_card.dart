@@ -8,10 +8,12 @@ import '../../data/investments.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/books_repository.dart';
 import '../books/unlock.dart';
+import '../accounts/account_form.dart';
 import 'top_up.dart';
+import 'withdraw.dart';
 import 'value_chart.dart';
 
-/// Put in / worth now / gain or loss, side by side.
+/// Put in / worth now / gain or loss, side by side, and what was taken out.
 class InvestmentFigures extends StatelessWidget {
   const InvestmentFigures(this.s, {super.key});
   final InvestmentSummary s;
@@ -33,7 +35,7 @@ class InvestmentFigures extends StatelessWidget {
         ],
       ),
     );
-    return Row(
+    final row = Row(
       children: [
         fig('Put in', Money.format(s.putIn)),
         fig('Worth now', Money.format(s.value)),
@@ -44,6 +46,18 @@ class InvestmentFigures extends StatelessWidget {
         ),
       ],
     );
+    if (s.takenOut == 0) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        const SizedBox(height: 6),
+        Text(
+          'Taken out so far: ${Money.format(s.takenOut)} (counted in the gain)',
+          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
   }
 }
 
@@ -51,14 +65,50 @@ class InvestmentFigures extends StatelessWidget {
 String returnLabel(InvestmentSummary s) =>
     s.rate == null ? '' : ' (${s.gain >= 0 ? '+' : '−'}${(s.rate!.abs() * 100).toStringAsFixed(1)}%)';
 
-/// "Update value" and "Top up", for an investment.
-class InvestmentActions extends ConsumerWidget {
+enum _Manage { edit, close, reopen, delete }
+
+/// The ⋮ menu for an investment: edit, close or reopen, delete.
+/// [leaveOnDelete] goes back a page after deleting, for its own page.
+class InvestmentMenu extends ConsumerWidget {
+  const InvestmentMenu({super.key, required this.account, this.leaveOnDelete = false});
+  final Account account;
+  final bool leaveOnDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PopupMenuButton<_Manage>(
+    tooltip: 'More for ${account.name}',
+    onSelected: (m) async {
+      final repo = ref.read(accountRepositoryProvider);
+      switch (m) {
+        case _Manage.edit:
+          await showAccountForm(context, existing: account);
+        case _Manage.close:
+          await repo.setArchived(account.id, true);
+        case _Manage.reopen:
+          await repo.setArchived(account.id, false);
+        case _Manage.delete:
+          await deleteInvestment(context, ref, account, leavePage: leaveOnDelete);
+      }
+    },
+    itemBuilder: (_) => [
+      const PopupMenuItem(value: _Manage.edit, child: Text('Edit')),
+      if (account.archived)
+        const PopupMenuItem(value: _Manage.reopen, child: Text('Reopen'))
+      else
+        const PopupMenuItem(value: _Manage.close, child: Text('Close (keep its history)')),
+      const PopupMenuItem(value: _Manage.delete, child: Text('Delete')),
+    ],
+  );
+}
+
+/// "Update value", "Top up" and "Withdraw", for an open investment.
+class InvestmentActions extends StatelessWidget {
   const InvestmentActions({super.key, required this.account, required this.balance});
   final Account account;
   final int balance;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+  Widget build(BuildContext context) => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
@@ -69,12 +119,77 @@ class InvestmentActions extends ConsumerWidget {
       ),
       OutlinedButton.icon(
         // Already paid in your investment app, or from one of your accounts
-        // here: either way it adds to "put in" and never counts as spending.
+        // here: either way it adds to "put in", never spending.
         onPressed: () => showTopUp(context, account),
         icon: const Icon(Icons.add, size: 18),
         label: const Text('Top up'),
       ),
+      OutlinedButton.icon(
+        onPressed: () => showWithdraw(context, account, balance),
+        icon: const Icon(Icons.remove, size: 18),
+        label: const Text('Withdraw'),
+      ),
     ],
+  );
+}
+
+/// Deletes an investment. With no records it just goes (with Undo). With
+/// records, it explains the choice: delete it and all its records (for one
+/// added by mistake), or close it and keep its history (for one cashed out).
+Future<void> deleteInvestment(BuildContext context, WidgetRef ref, Account a, {bool leavePage = false}) async {
+  final repo = ref.read(accountRepositoryProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final records = (ref.read(rawEntriesProvider).value ?? const <Entry>[])
+      .where((e) => e.accountId == a.id || e.toAccountId == a.id)
+      .length;
+
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Delete “${a.name}”?'),
+      content: Text(
+        records == 0
+            ? 'It has no records yet.'
+            : 'It has $records record${records == 1 ? '' : 's'}. Deleting removes the investment and all of them, '
+                  'including top-ups, withdrawals and transfers to or from your accounts, as if you had never added it. '
+                  'Those accounts’ balances change back.\n\n'
+                  'Sold it or cashed it out? Close it instead: it keeps its history and what it made.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+        if (records > 0 && !a.archived)
+          TextButton(onPressed: () => Navigator.pop(c, 'close'), child: const Text('Close instead')),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(c).colorScheme.error,
+            foregroundColor: Theme.of(c).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.pop(c, 'delete'),
+          child: Text(records == 0 ? 'Delete' : 'Delete everything'),
+        ),
+      ],
+    ),
+  );
+  if (choice == 'close') {
+    await repo.setArchived(a.id, true);
+    return;
+  }
+  if (choice != 'delete' || !context.mounted) return;
+
+  DateTime at;
+  try {
+    at = await repo.deleteWithRecords(a.id);
+  } on BooksLockedException catch (e) {
+    if (!context.mounted || !await offerUnlockAll(context, ref.read(booksRepositoryProvider), e)) return;
+    at = await repo.deleteWithRecords(a.id);
+  }
+  if (leavePage && context.mounted) Navigator.of(context).maybePop();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text('Deleted ${a.name}${records == 0 ? '' : ' and its $records record${records == 1 ? '' : 's'}'}'),
+      persist: false,
+      action: SnackBarAction(label: 'Undo', onPressed: () => repo.restoreWithRecords(a.id, at)),
+    ),
   );
 }
 
@@ -113,7 +228,17 @@ class InvestmentCard extends ConsumerWidget {
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
-              if (!account.archived) InvestmentActions(account: account, balance: balance),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: account.archived
+                        ? Text('Closed', style: t.textTheme.labelLarge)
+                        : InvestmentActions(account: account, balance: balance),
+                  ),
+                  InvestmentMenu(account: account, leaveOnDelete: true),
+                ],
+              ),
               if (history.length > 1) ...[
                 const SizedBox(height: 20),
                 Text('How it has grown', style: t.textTheme.titleSmall),

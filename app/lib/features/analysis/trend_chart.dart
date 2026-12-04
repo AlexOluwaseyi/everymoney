@@ -163,7 +163,8 @@ class LegendItem extends StatelessWidget {
         children: [
           Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
           const SizedBox(width: 6),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          // Flexible: a long label wraps instead of overflowing a narrow screen.
+          Flexible(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
         ],
       );
 }

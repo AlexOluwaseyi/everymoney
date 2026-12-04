@@ -58,7 +58,8 @@ PeriodHabits habitsOf(List<List<EntryView>> finished) {
               EntryKind.gain ||
               EntryKind.loss ||
               // Paid from outside the app, so not out of the money planned here.
-              EntryKind.topUp:
+              EntryKind.topUp ||
+              EntryKind.withdrawal:
           break;
       }
     }

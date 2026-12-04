@@ -34,6 +34,9 @@ class PeriodLedger {
   /// Money put into investments from outside the app's accounts.
   int topUps = 0;
 
+  /// Money taken out of investments to outside the app's accounts.
+  int withdrawals = 0;
+
   int get bf => accounts.fold(0, (s, a) => s + a.bf);
   int get cf => accounts.fold(0, (s, a) => s + a.cf);
   int get adjustmentsNet => adjustmentsIn - adjustmentsOut;
@@ -42,8 +45,8 @@ class PeriodLedger {
   /// Transfers move money between your own accounts, so across all accounts
   /// they cancel out. That is why this identity always holds:
   /// c/f = b/f + income − spent ± balance checks ± investment value
-  ///       + investment top-ups from outside.
-  int get cfFromFlows => bf + income - spent + adjustmentsNet + valueChangeNet + topUps;
+  ///       + investment top-ups from outside − withdrawals to outside.
+  int get cfFromFlows => bf + income - spent + adjustmentsNet + valueChangeNet + topUps - withdrawals;
 }
 
 /// Works out the books for `[start, end)`. A null [start] means "from the
@@ -98,7 +101,7 @@ PeriodLedger computeLedger({
     switch (e.kind) {
       case EntryKind.income || EntryKind.adjustmentIn || EntryKind.gain || EntryKind.topUp:
         apply(e.accountId, a, t);
-      case EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss:
+      case EntryKind.expense || EntryKind.adjustmentOut || EntryKind.loss || EntryKind.withdrawal:
         apply(e.accountId, -a, t);
       case EntryKind.transfer:
         apply(e.accountId, -a, t);
@@ -121,6 +124,8 @@ PeriodLedger computeLedger({
           ledger.losses += a;
         case EntryKind.topUp:
           ledger.topUps += a;
+        case EntryKind.withdrawal:
+          ledger.withdrawals += a;
         case EntryKind.transfer:
           break;
       }

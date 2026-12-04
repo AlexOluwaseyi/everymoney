@@ -105,6 +105,8 @@ class EntryTile extends ConsumerWidget {
         ? (t.colorScheme.outline, e.kind == EntryKind.gain ? Icons.trending_up : Icons.trending_down, 'Value change')
         : e.kind == EntryKind.topUp
         ? (money.transfer, Icons.savings_outlined, 'Top-up')
+        : e.kind == EntryKind.withdrawal
+        ? (money.transfer, Icons.output, 'Withdrawal')
         : isTransfer
         ? (money.transfer, Icons.swap_horiz, 'Transfer')
         : (
@@ -130,7 +132,8 @@ class EntryTile extends ConsumerWidget {
     return ListTile(
       onTap: () => e.kind == EntryKind.topUp
           ? showTopUp(context, view.account, existing: e)
-          : e.kind.isSystem
+          // Withdrawals, like app-made records, can be looked at and removed.
+          : e.kind.isSystem || e.kind == EntryKind.withdrawal
           ? _openSystemEntry(context, ref, title)
           : context.push('/entry/${e.id}'),
       leading: CircleAvatar(backgroundColor: color, foregroundColor: Colors.white, child: Icon(icon, size: 20)),

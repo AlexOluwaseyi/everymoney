@@ -28,15 +28,15 @@ class InvestmentsScreen extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final holdings = [
+    final all = [
       for (final a in accounts)
-        if (a.account.kind == AccountKind.investment && !a.account.archived)
+        if (a.account.kind == AccountKind.investment)
           (item: a, summary: investmentSummary(a.account, a.balance, entries)),
     ];
-    final total = InvestmentSummary(
-      putIn: holdings.fold(0, (s, h) => s + h.summary.putIn),
-      value: holdings.fold(0, (s, h) => s + h.summary.value),
-    );
+    final holdings = all.where((h) => !h.item.account.archived).toList();
+    final closed = all.where((h) => h.item.account.archived).toList();
+    // Closed ones count too, so what they made stays in the total.
+    final total = all.fold(const InvestmentSummary(putIn: 0, value: 0), (s, h) => s + h.summary);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Investments')),
@@ -49,7 +49,7 @@ class InvestmentsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         children: [
-          if (holdings.isEmpty)
+          if (all.isEmpty)
             const EmptyHint(
               icon: Icons.show_chart,
               text:
@@ -71,8 +71,9 @@ class InvestmentsScreen extends ConsumerWidget {
                         children: [
                           TextSpan(
                             text:
-                                'You put in ${Money.format(total.putIn)}; it is worth '
-                                '${Money.format(total.value)} now: ',
+                                'You put in ${Money.format(total.putIn)}'
+                                '${total.takenOut > 0 ? ' and took out ${Money.format(total.takenOut)}' : ''}; '
+                                'it is worth ${Money.format(total.value)} now: ',
                           ),
                           TextSpan(
                             text:
@@ -96,11 +97,22 @@ class InvestmentsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             for (final h in holdings) _HoldingCard(item: h.item, summary: h.summary),
+            if (closed.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                child: Text('Closed', style: t.textTheme.titleSmall),
+              ),
+              for (final h in closed)
+                Opacity(
+                  opacity: .7,
+                  child: _HoldingCard(item: h.item, summary: h.summary),
+                ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
-                'Top-ups you already paid in your investment app are just recorded; top-ups from an '
-                'account here are transfers. Neither counts as spending or income. '
+                'Top-ups and withdrawals made outside the app are just recorded; ones to or from an account '
+                'here are transfers. Neither counts as spending or income. '
                 'Value updates are saved as gains or losses, which change your balances but not '
                 'whether you gained or lost on your pay.',
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
@@ -142,20 +154,16 @@ class _HoldingCard extends StatelessWidget {
                       children: [
                         Text(a.name, style: t.textTheme.titleSmall),
                         if (investmentLabel(a) case final label?)
-                          Text(
-                            label,
-                            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                          ),
+                          Text(label, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right),
+                  InvestmentMenu(account: a),
                 ],
               ),
               const SizedBox(height: 12),
               InvestmentFigures(summary),
-              const SizedBox(height: 12),
-              InvestmentActions(account: a, balance: item.balance),
+              if (!a.archived) ...[const SizedBox(height: 12), InvestmentActions(account: a, balance: item.balance)],
             ],
           ),
         ),

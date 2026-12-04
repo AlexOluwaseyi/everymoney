@@ -59,6 +59,8 @@ Verdict verdictOf(List<EntryView> entries) {
       // Put in from outside: money put away, but not from your pay here.
       case EntryKind.topUp:
         saved += e.amount;
+      case EntryKind.withdrawal:
+        saved -= e.amount;
       case EntryKind.transfer:
         final fromStash = _stash.contains(v.account.kind);
         final toStash = v.toAccount != null && _stash.contains(v.toAccount!.kind);

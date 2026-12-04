@@ -88,7 +88,7 @@ void main() {
     ]);
     expect(h.last.value, await balance('Bamboo'));
     final s = await summary();
-    expect((s.putIn, s.value), (h.last.putIn, h.last.value));
+    expect((s.putIn - s.takenOut, s.value), (h.last.putIn, h.last.value));
   });
 
   test('a top-up from outside raises put in and value, not income or any other account', () async {
@@ -108,5 +108,64 @@ void main() {
 
     final v = verdictOf(await EntryRepository(db).watch(from: DateTime(2026, 12)).first);
     expect((v.income, v.net, v.savedNet), (0, 0, 10000000));
+  });
+
+  group('withdrawing', () {
+    // Bamboo: 500k put in, worth 565k.
+    setUp(() => InvestmentRepository(db).updateValue(bamboo.id, 56500000, at: now));
+    final later = now.add(const Duration(days: 1));
+
+    test('part of it, to outside the app: the gain stays, nothing else moves', () async {
+      expect(await InvestmentRepository(db).withdraw(bamboo.id, 10000000, at: later), 0);
+      expect(await balance('Bamboo'), 46500000);
+      expect(await balance('Access'), 70000000);
+      final s = await summary();
+      expect((s.putIn, s.takenOut, s.value, s.gain), (50000000, 10000000, 46500000, 6500000));
+
+      final ledger = computeLedger(
+          accounts: await db.select(db.accounts).get(), entries: await db.select(db.entries).get(), start: later);
+      expect((ledger.withdrawals, ledger.income, ledger.spent), (10000000, 0, 0));
+      expect(ledger.cf, ledger.cfFromFlows);
+    });
+
+    test('everything into an account: a transfer, and the gain is kept', () async {
+      await InvestmentRepository(db).withdraw(bamboo.id, 56500000, at: later, toAccountId: access.id);
+      expect(await balance('Bamboo'), 0);
+      expect(await balance('Access'), 126500000);
+      final s = await summary();
+      expect((s.value, s.gain), (0, 6500000));
+      expect(s.rate, closeTo(.13, .0001));
+    });
+
+    test('more than the records say: the difference is a gain first, never below zero', () async {
+      expect(await InvestmentRepository(db).withdraw(bamboo.id, 60000000, at: later), 3500000);
+      expect(await balance('Bamboo'), 0);
+      expect((await summary()).gain, 10000000);
+    });
+  });
+
+  group('deleting with records', () {
+    test('removes the account and every record touching it; undo brings exactly those back', () async {
+      await EntryRepository(db).save(EntryDraft(kind: EntryKind.topUp, amount: 100, accountId: bamboo.id, occurredAt: now));
+      final accounts = AccountRepository(db);
+      final at = await accounts.deleteWithRecords(bamboo.id);
+
+      final live = await accounts.watchWithBalances().first;
+      expect(live.map((a) => a.account.name), ['Access']);
+      expect(live.single.balance, 100000000); // the transfer into Bamboo is gone too
+      expect(await db.select(db.entries).get().then((l) => l.where((e) => e.deletedAt == null)), isEmpty);
+
+      await accounts.restoreWithRecords(bamboo.id, at);
+      expect(await balance('Bamboo'), 50000100);
+      expect(await balance('Access'), 70000000);
+    });
+
+    test('is refused while it would change balanced books', () async {
+      final cycles = CycleRepository(db);
+      await cycles.startNew(DateTime(2026, 11, 1));
+      await cycles.startNew(DateTime(2026, 12, 1));
+      await BooksRepository(db).balanceBooks(cycle: (await cycles.watchAll().first).first, actual: {});
+      expect(() => AccountRepository(db).deleteWithRecords(bamboo.id), throwsA(isA<BooksLockedException>()));
+    });
   });
 }

@@ -94,6 +94,9 @@ void main() {
     await tester.tap(find.text('Bamboo'));
     await settleWithDb(tester);
     await tester.scrollUntilVisible(find.text('Top-up'), 300, scrollable: find.byType(Scrollable).first);
+    // The "Recorded top-up" message can still be over the list.
+    ScaffoldMessenger.of(tester.element(find.text('Top-up'))).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Top-up'));
     await tester.pumpAndSettle();
     expect(find.text('Edit top-up of Bamboo'), findsOneWidget);
@@ -153,5 +156,66 @@ void main() {
 
     expect(find.text('Risevest dollar fund'), findsOneWidget);
     expect(find.text('+₦30,000.00 (+15.0%)'), findsOneWidget);
+  });
+
+  testWidgets('withdraw everything into an account and close it; what it made stays in the total', (tester) async {
+    await pumpApp(tester, seed: (db) async {
+      final accounts = AccountRepository(db);
+      await accounts.create(
+          name: 'Access', kind: AccountKind.bank, openingBalance: 100000000, openingAt: longAgo, colorValue: 0);
+      final bamboo = await accounts.create(
+          name: 'Bamboo', kind: AccountKind.investment, openingBalance: 20000000, openingAt: longAgo, colorValue: 0);
+      await InvestmentRepository(db).updateValue(bamboo.id, 25000000, at: now.subtract(const Duration(days: 1)));
+    });
+    await openInvestments(tester);
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+    expect(find.text('Worth ₦250,000.00 by your records'), findsOneWidget);
+    await tester.tap(find.text('Withdraw everything'));
+    await tester.pump();
+    await tester.tap(find.byType(DropdownMenu<String?>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Access').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(find.text('Close this investment'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Withdraw'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Withdraw'));
+    await settleWithDb(tester);
+
+    expect(find.text('Closed'), findsOneWidget);
+    expect(find.textContaining('took out ₦250,000.00'), findsOneWidget);
+    expect(find.textContaining('a gain of ₦50,000.00 (+25.0%)'), findsOneWidget);
+    expect(find.text('Taken out so far: ₦250,000.00 (counted in the gain)'), findsOneWidget);
+    expect(find.text('Update value'), findsNothing); // closed: no actions but the menu
+
+    await tester.tap(find.text('Accounts'));
+    await settleWithDb(tester);
+    expect(find.text('₦1,250,000.00'), findsWidgets);
+  });
+
+  testWidgets('delete an investment with its records, then undo', (tester) async {
+    await pumpApp(tester, seed: (db) async {
+      final accounts = AccountRepository(db);
+      final access = await accounts.create(
+          name: 'Access', kind: AccountKind.bank, openingBalance: 100000000, openingAt: longAgo, colorValue: 0);
+      final bamboo = await accounts.create(
+          name: 'Bamboo', kind: AccountKind.investment, openingBalance: 0, openingAt: longAgo, colorValue: 0);
+      await EntryRepository(db).save(EntryDraft(kind: EntryKind.transfer, amount: 30000000, accountId: access.id,
+          toAccountId: bamboo.id, occurredAt: now.subtract(const Duration(days: 3))));
+    });
+    await openInvestments(tester);
+    await tester.tap(find.byTooltip('More for Bamboo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('It has 1 record.'), findsOneWidget);
+    await tester.tap(find.text('Delete everything'));
+    await settleWithDb(tester);
+
+    expect(find.text('Deleted Bamboo and its 1 record'), findsOneWidget);
+    expect(find.textContaining('No investments yet'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settleWithDb(tester);
+    expect(find.text('Bamboo'), findsOneWidget);
   });
 }

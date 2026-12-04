@@ -18,8 +18,10 @@ no server.
 - **Budgets** per category per cycle, copied forward in one tap.
 - **Investments:** every holding (platform and type, as in the original)
   with what you put in, what it's worth, the gain or loss and its return.
-  Update the value, record top-ups (already paid in your investment app, or
-  moved from one of your accounts), and see how each one has grown.
+  Update the value, record top-ups and withdrawals (made in your investment
+  app, or to and from one of your accounts), close a cashed-out holding
+  (keeping what it made), delete one added by mistake, and see how each one
+  has grown.
 - **Goals** and a **plan** for the next cycle.
 - **Backup / restore**, import from the original EveryDay Mo, and import of
   bank alerts and CSV statements.
