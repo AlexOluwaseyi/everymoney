@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release signing (see README.md, "Release builds"). This repo is public:
+# the keys and their passwords must never be committed. Only
+# .env.signing.example, which has no values, is.
+/.env.signing
+/signing
+*.jks
+*.keystore
+*.p12
+*.p8
+*.cer
+*.mobileprovision
