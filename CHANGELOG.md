@@ -11,8 +11,7 @@ the middle number goes up for new features and the last one for fixes.
 
 Nothing yet.
 
-<!-- When PR #6 is merged into dev, replace "Pending" with the merge date (YYYY-MM-DD). -->
-## [0.2.0] - Pending
+## [0.2.0] - 2026-12-25
 
 Build 2. Daily reminders ([#6]).
 
@@ -22,6 +21,8 @@ Build 2. Daily reminders ([#6]).
   at 12:00, 17:00 and 22:00 unless you choose your own times in Settings →
   Daily reminders.
 - Tapping a reminder opens a new entry.
+- If notifications are blocked in your phone's settings, Settings says so and
+  takes you to the right page to allow them.
 - Records offers reminders once, after you add your first account. Your phone
   asks for permission only if you turn them on.
 - **Arrive on time** (Android): without this permission, Android may deliver
@@ -35,8 +36,9 @@ Build 2. Daily reminders ([#6]).
   desugaring. The minimum and target Android versions are unchanged.
 - New Android permissions: `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM`.
 - The database schema is unchanged (version 5).
-- Reminders were checked on an Android 17 emulator. The code includes iPhone
-  support, but no iPhone check is recorded.
+- Reminders were checked on an Android 17 emulator and an iOS 27.2 simulator,
+  not on a real iPhone. The blocked-notifications message was added after the
+  Android check, and has only been tried on the simulator.
 
 ## [0.1.0] - 2026-12-04
 
