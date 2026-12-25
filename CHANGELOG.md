@@ -9,7 +9,14 @@ the middle number goes up for new features and the last one for fixes.
 
 ## [Unreleased]
 
-Nothing yet.
+### For developers
+
+- Release signing for Android and iOS is set up from `app/.env.signing`, which
+  is never committed, or from environment variables. This replaces
+  `android/key.properties`. A half-filled Android setup now stops the build
+  instead of using the debug key.
+- `app/tool/build_ipa.sh` builds a signed iPhone app once the Apple
+  certificate and profiles exist. No signed iPhone build has been made yet.
 
 ## [0.2.0] - 2026-12-25
 
