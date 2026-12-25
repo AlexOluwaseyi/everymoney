@@ -1,13 +1,33 @@
-import java.io.FileInputStream
-import java.util.Properties
+// Release signing. The upload key's details come from app/.env.signing (see
+// app/README.md, "Release builds") or from environment variables with the same
+// names, which win. That file and the keystore are in .gitignore and must
+// never be committed. With none of them set, release builds use the debug key:
+// fine for trying a release build, not for the Play Store.
+val signingEnvFile = rootProject.file("../.env.signing")
+val signingEnv: Map<String, String> =
+    (if (signingEnvFile.isFile) signingEnvFile.readLines() else emptyList())
+        .map { it.trim() }
+        .filter { !it.startsWith("#") && "=" in it }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+val releaseSigning: Map<String, String> = listOf(
+    "ANDROID_KEYSTORE_PATH",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+).associateWith { name ->
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() } ?: signingEnv[name].orEmpty()
+}
+val hasReleaseSigning = releaseSigning.values.any { it.isNotEmpty() }
 
-// Release signing. Put your upload key's details in android/key.properties
-// (see app/README.md). That file and the keystore are in .gitignore and must
-// never be committed. Without it, release builds use the debug key, which is
-// fine for trying a release build but not for the Play Store.
-val keystorePropertiesFile = rootProject.file("key.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
+// Stop on a half-filled setup, rather than quietly using the debug key.
+if (hasReleaseSigning) {
+    val missing = releaseSigning.filterValues { it.isEmpty() }.keys
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "Android release signing is only partly set up. Missing: ${missing.joinToString()}. " +
+                "Set them in $signingEnvFile or as environment variables, or clear all four to use the debug key.",
+        )
+    }
 }
 
 plugins {
@@ -49,23 +69,21 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (hasReleaseSigning) {
             create("release") {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                // A relative path starts from app/, where .env.signing is.
+                storeFile = signingEnvFile.parentFile.resolve(releaseSigning.getValue("ANDROID_KEYSTORE_PATH"))
+                    .also { if (!it.isFile) throw GradleException("ANDROID_KEYSTORE_PATH: no keystore at $it") }
+                storePassword = releaseSigning.getValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("ANDROID_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("ANDROID_KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
         }
     }
 }

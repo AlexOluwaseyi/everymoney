@@ -69,37 +69,117 @@ Tables are in `lib/data/db/tables.dart`. To change them:
 
 ## Release builds
 
-### Android
+The version shown to people and the build number come from `version:` in
+`pubspec.yaml` (`1.0.0+1` = version 1.0.0, build 1). Raise the build number
+for every upload.
 
-Create an upload key once and keep it somewhere safe and private (losing it
-means you can't update the app on the Play Store):
+### Signing keys
+
+Android and iOS each have their own key. They live in this folder on your
+computer and **not in git**:
+
+| | What |
+|---|---|
+| `.env.signing` | the Android passwords, and your Apple team and profile names |
+| `signing/upload-keystore.jks` | the Android upload key |
+| `signing/ios_distribution.key` | the iOS private key |
+| `signing/ios_distribution.csr` | the request you give Apple to get a certificate for that key |
+
+**Why not in git:** this repository is public. Anyone with the Android key
+and its password could sign an app that phones accept as an update to yours.
+Git also keeps every old version, so deleting a committed key doesn't take it
+back. `.gitignore` covers all of the above; never `git add -f` them. Only
+`.env.signing.example`, which has no values, is committed.
+
+**Back them up now.** They exist only on this computer. Copy `.env.signing`
+and the `signing/` folder to a password manager or an encrypted drive, and
+keep the two together: the keystore is useless without its password. Without
+a backup, a lost Android key means asking Google to reset it (if the app uses
+Play App Signing), and people who installed an APK directly could never
+update it. A lost iOS key only means making a new certificate.
+
+On another computer, put the backed-up files in the same places. In a build
+service, set environment variables with the names in `.env.signing.example`
+instead; they win over the file. `ANDROID_KEYSTORE_PATH` can be a full path.
+
+To start over with new keys (only if the app was never released), see
+`.env.signing.example` for the settings. `keytool` comes with Android Studio,
+in `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin`. It asks
+for a password:
 
 ```sh
-keytool -genkey -v -keystore ~/everyday-mo-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+mkdir -p signing
+keytool -genkeypair -keystore signing/upload-keystore.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=EveryDay Mo"
+openssl req -new -newkey rsa:2048 -nodes -sha256 -subj "/CN=EveryDay Mo" -keyout signing/ios_distribution.key -out signing/ios_distribution.csr
 ```
 
-Then create `android/key.properties` (it's in `.gitignore`; never commit it):
-
-```
-storePassword=…
-keyPassword=…
-keyAlias=upload
-storeFile=/Users/you/everyday-mo-upload.jks
-```
-
-Build:
+### Android
 
 ```sh
 flutter build appbundle    # for the Play Store: build/app/outputs/bundle/release/
 flutter build apk          # to install directly: build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Without `key.properties`, release builds are signed with the debug key: fine
-for testing on your own phone, not for the Play Store.
+With no Android values set, release builds are signed with the debug key: fine
+for testing on your own phone, not for the Play Store. With only some set, the
+build stops and says which are missing.
 
-The version shown to people and the build number come from `version:` in
-`pubspec.yaml` (`1.0.0+1` = version 1.0.0, build 1). Raise the build number
-for every upload.
+A phone that has a debug-signed copy won't take a release-signed one as an
+update. Save a backup in the app (More → Data & backup), uninstall, install
+the new one, then restore.
+
+To see which key signed an APK (`CN=EveryDay Mo` is yours, `CN=Android Debug`
+is the debug key):
+
+```sh
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  ~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+```
+
+### iOS
+
+An Android key can't sign an iPhone app: Apple has to issue the certificate,
+to a member of the paid Apple Developer Program. Once, at
+[developer.apple.com/account](https://developer.apple.com/account):
+
+1. **Join** the Apple Developer Program, if you haven't. Copy the **Team ID**
+   under Membership details.
+2. **Certificate.** Certificates → + → **Apple Distribution** → upload
+   `signing/ios_distribution.csr` → download the `.cer` into `signing/`.
+   Double-click it to add it to your login keychain, then add its private key:
+
+   ```sh
+   security import signing/ios_distribution.key -k ~/Library/Keychains/login.keychain-db -T /usr/bin/codesign
+   ```
+
+   `security find-identity -v -p codesigning` should now list
+   "Apple Distribution: …".
+3. **App IDs.** Identifiers → + → App IDs → App, with an explicit bundle ID,
+   twice: `com.everydaymo.everydayMo` for the app and
+   `com.everydaymo.everydayMo.QuickActionsWidget` for its home-screen widget.
+   Turn on any capability the target has in Xcode under Signing &
+   Capabilities, such as App Groups.
+4. **Profiles.** Profiles → + → **App Store Connect**, once for each App ID,
+   choosing the certificate from step 2. Download both and double-click them.
+5. **Settings.** In `.env.signing`, fill in `IOS_TEAM_ID`, and the two
+   profiles' names in `IOS_APP_PROFILE` and `IOS_WIDGET_PROFILE`.
+6. **App record.** In [App Store Connect](https://appstoreconnect.apple.com),
+   Apps → + → New App, with bundle ID `com.everydaymo.everydayMo`.
+
+Then, for each release:
+
+```sh
+tool/build_ipa.sh          # build/ios/ipa/
+```
+
+Upload the `.ipa` with Apple's Transporter app. The certificate and profiles
+last a year; renew them at the same place.
+
+The script stops with a message if something is missing. The signing settings
+apply only to its own build, so `flutter run`, simulator builds and
+`flutter build ios --no-codesign` need none of this. To run on your own
+iPhone, choose your team in Xcode (Runner → Signing & Capabilities), but don't
+commit that change.
 
 ### Web
 
