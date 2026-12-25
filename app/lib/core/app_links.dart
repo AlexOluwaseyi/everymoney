@@ -6,7 +6,11 @@ enum AppLink {
   records,
   addIncome,
   addExpense,
-  addInvestment;
+  addInvestment,
+
+  /// A new entry of either kind: a tapped reminder. Only the app itself asks
+  /// for this, so it has no link below.
+  newEntry;
 
   static const scheme = 'everydaymo';
 

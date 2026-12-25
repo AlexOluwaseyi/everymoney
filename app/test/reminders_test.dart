@@ -5,6 +5,8 @@ import 'package:everyday_mo/core/reminders.dart';
 import 'package:everyday_mo/data/db/app_database.dart';
 import 'package:everyday_mo/data/repositories/account_repository.dart';
 import 'package:everyday_mo/data/repositories/prefs_repository.dart';
+import 'package:everyday_mo/features/accounts/account_form.dart';
+import 'package:everyday_mo/features/entries/entry_editor_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
@@ -133,6 +135,27 @@ void main() {
       await tester.tap(find.text('Allow'));
       await settleWithDb(tester);
       expect(fake.exactAsks, 1);
+    });
+
+    testWidgets('tapping a reminder during an entry keeps that entry, and opens no second one', (tester) async {
+      final fake = FakeReminders(supported: true);
+      await pumpApp(tester, reminders: fake, seed: oneAccount);
+      fake.tap!();
+      await settleWithDb(tester);
+      await tapKey(tester, '5');
+      fake.tap!();
+      await settleWithDb(tester);
+      expect(find.byType(EntryEditorScreen, skipOffstage: false), findsOneWidget);
+      expect(find.text('5'), findsNWidgets(2)); // the key, and the amount typed
+    });
+
+    testWidgets('tapping a reminder with no account asks for one first', (tester) async {
+      final fake = FakeReminders(supported: true);
+      await pumpApp(tester, reminders: fake);
+      fake.tap!();
+      await settleWithDb(tester);
+      expect(find.byType(EntryEditorScreen), findsNothing);
+      expect(find.byType(AccountForm), findsOneWidget);
     });
 
     testWidgets('notifications blocked later: Settings says so, until they are allowed again', (tester) async {

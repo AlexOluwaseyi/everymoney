@@ -9,7 +9,18 @@ the middle number goes up for new features and the last one for fixes.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Home-screen widgets** for Android and iPhone, with buttons to add income,
+  an expense or an investment, and to open the app. They never show amounts.
+  - Android: a square, a rectangle and a single row, which you can resize.
+  - iPhone: small, medium and large, and a one-tap square for each action. On
+    iOS 15 and 16, the version with every button comes in medium and large only.
+
+### Changed
+
+- Tapping a reminder while you're adding an entry keeps that entry open. With
+  no accounts yet, it asks you to add one first.
 
 ## [0.2.0] - 2026-12-25
 

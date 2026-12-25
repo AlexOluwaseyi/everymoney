@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_links.dart';
 import '../../core/reminders.dart';
-import '../../core/router.dart';
 import '../../data/providers.dart';
+import '../links/app_links.dart';
 
 /// The phone's reminder scheduler. Tests swap in a fake.
 final reminderServiceProvider = Provider<ReminderService>((_) => LocalReminderService());
@@ -80,7 +81,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
     }, fireImmediately: true);
   }
 
-  void _openNewEntry() => appRouter.push('/entry/new');
+  void _openNewEntry() => appLinkInbox.add(AppLink.newEntry);
 
   void _sync(Map<String, String> prefs) {
     final service = ref.read(reminderServiceProvider);

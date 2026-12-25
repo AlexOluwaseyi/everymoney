@@ -30,6 +30,9 @@ class AppLinkInbox with WidgetsBindingObserver {
     if (first != null) _waiting = AppLink.parse(first);
   }
 
+  /// Opens [link] now, or as soon as the app is on screen.
+  void add(AppLink link) => _open == null ? _waiting = link : _open!(link);
+
   /// From now on, hand every link to [open], starting with any that waited.
   void deliverTo(void Function(AppLink) open) {
     _open = open;
@@ -49,14 +52,15 @@ class AppLinkInbox with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) async {
     final link = AppLink.parse(routeInformation.uri);
     if (link == null) return false; // an ordinary address: the router's job
-    _open == null ? _waiting = link : _open!(link);
+    add(link);
     return true;
   }
 }
 
 final appLinkInbox = AppLinkInbox();
 
-/// Opens the links sent by the home-screen widgets. Wraps the app.
+/// Opens the links sent by the home-screen widgets, and the new entry a
+/// tapped reminder asks for. Wraps the app.
 ///
 /// The router alone would *replace* the page you're on with the link's page,
 /// leaving nothing behind it to go back to. This opens links the way the
@@ -72,7 +76,8 @@ class AppLinks extends ConsumerStatefulWidget {
 class _AppLinksState extends ConsumerState<AppLinks> {
   /// A new entry waiting for the accounts to load. Tapping again meanwhile
   /// changes what it will be, instead of opening a second one.
-  EntryKind? _waiting;
+  bool _entryWaiting = false;
+  EntryKind? _waitingKind;
 
   @override
   void initState() {
@@ -101,6 +106,9 @@ class _AppLinksState extends ConsumerState<AppLinks> {
         _newEntry(EntryKind.expense);
       case AppLink.addInvestment:
         _go('/more/investments?add=1');
+      case AppLink.newEntry:
+        // An entry already open is where they'd record it anyway.
+        if (!appRouter.state.uri.path.startsWith('/entry/')) _newEntry(null);
     }
   }
 
@@ -109,24 +117,23 @@ class _AppLinksState extends ConsumerState<AppLinks> {
     appRouter.go(location);
   }
 
-  Future<void> _newEntry(EntryKind kind) async {
-    final alreadyWaiting = _waiting != null;
-    _waiting = kind;
-    if (alreadyWaiting) return;
+  Future<void> _newEntry(EntryKind? kind) async {
+    _waitingKind = kind;
+    if (_entryWaiting) return;
+    _entryWaiting = true;
     try {
       // Without an account there's nothing to record against, and
       // openNewEntry can only tell once they have loaded.
       await ref.read(accountsProvider.future);
     } catch (_) {
-      _waiting = null;
       return; // the database didn't open; Records says so
+    } finally {
+      _entryWaiting = false;
     }
-    final latest = _waiting!;
-    _waiting = null;
     final inApp = appRouter.routerDelegate.navigatorKey.currentContext;
     if (!mounted || inApp == null || !inApp.mounted) return;
     _closePopups();
-    openNewEntry(inApp, ref, kind: latest);
+    openNewEntry(inApp, ref, kind: _waitingKind);
   }
 
   /// Closes a date picker or question left open over the page, which would
