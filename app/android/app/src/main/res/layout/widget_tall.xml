@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget, tall and narrow: buttons under each other. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/Widget"
+    android:orientation="vertical">
+
+    <include layout="@layout/widget_header" />
+
+    <include
+        layout="@layout/widget_tile_income"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <include
+        layout="@layout/widget_tile_expense"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/widget_gap"
+        android:layout_weight="1" />
+
+    <include
+        layout="@layout/widget_tile_invest"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/widget_gap"
+        android:layout_weight="1" />
+</LinearLayout>

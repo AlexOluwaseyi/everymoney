@@ -9,6 +9,7 @@ import 'core/money.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'data/providers.dart';
+import 'features/links/app_links.dart';
 import 'features/reminders/reminders.dart';
 
 void main() {
@@ -17,6 +18,7 @@ void main() {
   // app: the GitHub Pages deploy copies index.html to 404.html for that.
   usePathUrlStrategy();
   final binding = WidgetsFlutterBinding.ensureInitialized();
+  appLinkInbox.listen(); // links from the home-screen widgets
   // Keep the loading screen up until the database has answered (see
   // EverydayMoApp), instead of showing a spinner on every tab. On the web the
   // first visit downloads SQLite before that, which can take a few seconds.
@@ -56,7 +58,9 @@ class EverydayMoApp extends ConsumerWidget {
       // Every amount on screen reads Money.currency while it's drawn. A new
       // key when the currency changes rebuilds the screens beneath, so they
       // all switch at once; the router keeps you on the same page.
-      builder: (context, child) => ReminderSync(child: KeyedSubtree(key: ValueKey(currency), child: child!)),
+      builder: (context, child) => ReminderSync(
+        child: AppLinks(child: KeyedSubtree(key: ValueKey(currency), child: child!)),
+      ),
     );
   }
 }

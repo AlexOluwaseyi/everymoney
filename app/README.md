@@ -31,6 +31,8 @@ no server.
   bank alerts and CSV statements.
 - **Daily reminders** (phone app) to record the day's money: 12:00, 17:00
   and 22:00 by default, or your own times. Tapping one opens a new entry.
+- **Home-screen widgets** (phone app) to add income, an expense or an
+  investment in one tap.
 - **Settings:** reminders, theme, currency, and your own categories.
 
 ## Run it
@@ -119,6 +121,31 @@ Upload `build/web/` to any static host.
   (the deploy workflow does). Netlify or Cloudflare Pages: a `_redirects`
   file with `/* /index.html 200`.
 - Each browser keeps its own data. Remind people to save a backup.
+
+## Home-screen widgets
+
+Buttons for adding income, an expense or an investment, and a way to open the
+app. They show no amounts, since anyone who sees the phone sees the home
+screen. The widgets are native code and do nothing but open these links:
+
+| Link | Opens |
+| --- | --- |
+| `everydaymo://app/records` | the app, on Records (a half-typed entry is left open) |
+| `everydaymo://app/entry/new?kind=income` | a new income entry |
+| `everydaymo://app/entry/new?kind=expense` | a new expense entry |
+| `everydaymo://app/more/investments?add=1` | Investments, with the add form open |
+
+- The Android and iPhone widgets share these, so change them together with
+  `lib/core/app_links.dart`. Any other `everydaymo://` link just opens Records.
+- `lib/features/links/app_links.dart` opens them. A new entry goes on top of
+  the page you were on, so closing it goes back there (Records, if the link
+  started the app). Tapping again never opens a second one. With no account
+  yet, it asks for an account first, like the app's own "+".
+- **Android:** `QuickAddWidget.kt`, with layouts in `res/layout/widget_*.xml`.
+  The picker offers square (2×2), wide (4×2) and one row (4×1); each can be
+  resized and changes its layout to suit. Test links in a **release** build:
+  debug builds accept links that release builds ignore (they must be declared
+  in `AndroidManifest.xml`).
 
 ## Icons and launch screen
 
