@@ -27,6 +27,9 @@ class AccountsScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountsScreenState extends ConsumerState<AccountsScreen> {
+  /// So that asking again while the form is open doesn't stack another.
+  bool _formOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,8 +49,15 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.go('/accounts'); // drop ?add=1 so it doesn't reopen
-      showAccountForm(context);
+      _addAccount();
     });
+  }
+
+  Future<void> _addAccount({AccountKind? kind}) async {
+    if (_formOpen) return;
+    _formOpen = true;
+    await showAccountForm(context, initialKind: kind);
+    _formOpen = false;
   }
 
   @override
@@ -118,13 +128,13 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => showAccountForm(context),
+                    onPressed: _addAccount,
                     icon: const Icon(Icons.add),
                     label: const Text('Add new account'),
                   ),
                   // Straight to the investment form: platform and type.
                   OutlinedButton.icon(
-                    onPressed: () => showAccountForm(context, initialKind: AccountKind.investment),
+                    onPressed: () => _addAccount(kind: AccountKind.investment),
                     icon: const Icon(Icons.show_chart),
                     label: const Text('Add investment'),
                   ),

@@ -16,11 +16,52 @@ import 'investment_card.dart';
 /// Every investment in one place: what you put in, what it's worth, the gain
 /// or loss, and the totals. Each holding is an investment account, so its
 /// top-ups and value updates are ordinary records in the books.
-class InvestmentsScreen extends ConsumerWidget {
-  const InvestmentsScreen({super.key});
+class InvestmentsScreen extends ConsumerStatefulWidget {
+  const InvestmentsScreen({super.key, this.openAddForm = false});
+
+  /// Set by the route `/more/investments?add=1` (the home-screen widget).
+  final bool openAddForm;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InvestmentsScreen> createState() => _InvestmentsScreenState();
+}
+
+class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
+  /// So that asking again while the form is open doesn't stack another.
+  bool _formOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _maybeOpenForm();
+  }
+
+  // Already on this page: a visit with ?add=1 arrives here, not initState.
+  @override
+  void didUpdateWidget(InvestmentsScreen old) {
+    super.didUpdateWidget(old);
+    if (!old.openAddForm) _maybeOpenForm();
+  }
+
+  void _maybeOpenForm() {
+    if (!widget.openAddForm) return;
+    // Sheets can't open while the screen is still being built; wait a frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.go('/more/investments'); // drop ?add=1 so it doesn't reopen
+      _addHolding();
+    });
+  }
+
+  Future<void> _addHolding() async {
+    if (_formOpen) return;
+    _formOpen = true;
+    await showAccountForm(context, initialKind: AccountKind.investment);
+    _formOpen = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = Theme.of(context);
     final accounts = ref.watch(accountsProvider).value;
     final entries = ref.watch(rawEntriesProvider).value;
@@ -42,7 +83,7 @@ class InvestmentsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Investments')),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab-investments',
-        onPressed: () => showAccountForm(context, initialKind: AccountKind.investment),
+        onPressed: _addHolding,
         icon: const Icon(Icons.add),
         label: const Text('New holding'),
       ),

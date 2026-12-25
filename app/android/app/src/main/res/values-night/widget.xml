@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#1D1A24</color>
+    <color name="widget_tile">#352A4F</color>
+    <color name="widget_ripple">#33FFFFFF</color>
+    <color name="widget_text">#EADDFF</color>
+    <color name="widget_income">#34D399</color>
+    <color name="widget_expense">#FB7185</color>
+    <color name="widget_invest">#C4A7FF</color>
+</resources>
