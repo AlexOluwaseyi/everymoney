@@ -53,7 +53,7 @@ class MoreScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('Settings'),
-            subtitle: const Text('Theme and currency'),
+            subtitle: const Text('Reminders, theme and currency'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/more/settings'),
           ),

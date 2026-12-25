@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../data/providers.dart';
+import '../reminders/reminders.dart';
 
-/// Appearance and currency. Both are stored in Prefs and applied by
+/// Reminders, appearance and currency. Both are stored in Prefs and applied by
 /// main.dart, so changing them updates the whole app straight away.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -27,6 +28,8 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          header('Daily reminders'),
+          const ReminderSettings(),
           header('Appearance'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

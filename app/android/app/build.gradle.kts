@@ -18,10 +18,16 @@ plugins {
 
 android {
     namespace = "com.everydaymo.everyday_mo"
-    compileSdk = flutter.compileSdkVersion
+    // At least 37: flutter_local_notifications (daily reminders) needs it.
+    // This only sets which Android APIs the code can see; which phones the
+    // app runs on is minSdk, and how it behaves on them is targetSdk.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Daily reminders (flutter_local_notifications) use newer Java date
+        // APIs; desugaring makes them work on older Android versions too.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -72,4 +78,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

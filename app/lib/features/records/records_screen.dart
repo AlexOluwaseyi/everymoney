@@ -13,6 +13,7 @@ import '../cycles/start_cycle.dart';
 import '../entries/entry_list.dart';
 import '../entries/new_entry.dart';
 import '../period/period_nav.dart';
+import '../reminders/reminders.dart';
 
 class RecordsScreen extends ConsumerWidget {
   const RecordsScreen({super.key});
@@ -61,6 +62,8 @@ class RecordsScreen extends ConsumerWidget {
           ),
           if (!nav.usingCycles && hasAccounts)
             SliverToBoxAdapter(child: _CycleIntro(onStart: startCycle)),
+          // Once someone has an account, offer reminders (once).
+          if (hasAccounts) const SliverToBoxAdapter(child: ReminderOffer()),
           if (unbalancedPrevious != null)
             SliverToBoxAdapter(
               child: Padding(

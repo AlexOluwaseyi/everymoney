@@ -29,7 +29,9 @@ no server.
 - **Goals** and a **plan** for the next cycle.
 - **Backup / restore**, import from the original EveryDay Mo, and import of
   bank alerts and CSV statements.
-- **Settings:** theme, currency, and your own categories.
+- **Daily reminders** (phone app) to record the day's money: 12:00, 17:00
+  and 22:00 by default, or your own times. Tapping one opens a new entry.
+- **Settings:** reminders, theme, currency, and your own categories.
 
 ## Run it
 
