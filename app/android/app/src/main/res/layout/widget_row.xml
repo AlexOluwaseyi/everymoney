@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget, one row high. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/Widget"
+    android:orientation="horizontal">
+
+    <include
+        layout="@layout/widget_tile_open"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1" />
+
+    <include
+        layout="@layout/widget_tile_income"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/widget_gap"
+        android:layout_weight="1" />
+
+    <include
+        layout="@layout/widget_tile_expense"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/widget_gap"
+        android:layout_weight="1" />
+
+    <include
+        layout="@layout/widget_tile_invest"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/widget_gap"
+        android:layout_weight="1" />
+</LinearLayout>

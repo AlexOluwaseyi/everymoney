@@ -30,7 +30,49 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The home-screen widget's links. Flutter ignores links that
+                 aren't declared here. There is no BROWSABLE or DEFAULT
+                 category on purpose, so web pages can't open them. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <data android:scheme="everydaymo" android:host="app"/>
+            </intent-filter>
         </activity>
+        <!-- Home-screen widgets (QuickAddWidget.kt), one per shape in the
+             widget picker. -->
+        <receiver
+            android:name=".SquareWidget"
+            android:exported="false"
+            android:label="@string/widget_square_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_square_info"/>
+        </receiver>
+        <receiver
+            android:name=".WideWidget"
+            android:exported="false"
+            android:label="@string/widget_wide_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wide_info"/>
+        </receiver>
+        <receiver
+            android:name=".RowWidget"
+            android:exported="false"
+            android:label="@string/widget_row_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_row_info"/>
+        </receiver>
         <!-- Shows scheduled reminders, and reschedules them after a restart
              or an app update (flutter_local_notifications). -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

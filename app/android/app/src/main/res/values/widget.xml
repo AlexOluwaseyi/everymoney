@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen widget's words, colours and sizes. -->
+<resources>
+    <string name="widget_app_name">EveryDay Mo</string>
+    <string name="widget_square_name">Quick add, square</string>
+    <string name="widget_wide_name">Quick add, wide</string>
+    <string name="widget_row_name">Quick add, one row</string>
+    <string name="widget_description">Add income, an expense or an investment in one tap, or open the app. Resize it to fit.</string>
+
+    <!-- On the buttons (short), and as read aloud by a screen reader. -->
+    <string name="widget_open_label">Open</string>
+    <string name="widget_income_label">Income</string>
+    <string name="widget_expense_label">Expense</string>
+    <string name="widget_invest_label">Invest</string>
+    <string name="widget_open">Open EveryDay Mo</string>
+    <string name="widget_add_income">Add income</string>
+    <string name="widget_add_expense">Add expense</string>
+    <string name="widget_add_investment">Add investment</string>
+
+    <!-- From lib/core/theme.dart. Dark ones are in values-night. -->
+    <color name="widget_background">#FBF9FF</color>
+    <color name="widget_tile">#EDE5FF</color>
+    <color name="widget_ripple">#337C3AED</color>
+    <color name="widget_text">#2A1A4A</color>
+    <color name="widget_income">#0B7F60</color>
+    <color name="widget_expense">#E11D48</color>
+    <color name="widget_invest">#7C3AED</color>
+
+    <dimen name="widget_gap">6dp</dimen>
+    <dimen name="widget_radius">20dp</dimen>
+    <dimen name="widget_tile_radius">12dp</dimen>
+
+    <style name="Widget">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:background">@drawable/widget_background</item>
+        <item name="android:clipToOutline">true</item>
+        <!-- The logo already offers "Open" to screen readers. -->
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="WidgetTile">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_tile</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="WidgetTileIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="WidgetTileLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+</resources>

@@ -27,7 +27,14 @@ import 'pickers.dart';
 /// Rule of thumb: state only this screen cares about lives in the widget;
 /// state shared across screens lives in providers / the database.
 class EntryEditorScreen extends ConsumerStatefulWidget {
-  const EntryEditorScreen({super.key, this.entryId, this.initialKind, this.initialAccountId, this.initialToAccountId});
+  const EntryEditorScreen({
+    super.key,
+    this.entryId,
+    this.initialKind,
+    this.initialAccountId,
+    this.initialToAccountId,
+    this.request,
+  });
 
   final String? entryId;
   final EntryKind? initialKind;
@@ -35,6 +42,10 @@ class EntryEditorScreen extends ConsumerStatefulWidget {
 
   /// For "Add money" on a goal: a transfer into this account.
   final String? initialToAccountId;
+
+  /// Changes when a home-screen widget button is tapped while this is open:
+  /// time to switch to [initialKind].
+  final Object? request;
 
   @override
   ConsumerState<EntryEditorScreen> createState() => _EntryEditorScreenState();
@@ -65,6 +76,12 @@ class _EntryEditorScreenState extends ConsumerState<EntryEditorScreen> {
     _accountId = widget.initialAccountId;
     _toAccountId = widget.initialToAccountId;
     _load();
+  }
+
+  @override
+  void didUpdateWidget(EntryEditorScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.request != old.request && widget.initialKind != null) _setKind(widget.initialKind!);
   }
 
   /// initState can't be async, so loading happens here and calls setState

@@ -18,6 +18,7 @@ import '../features/settings/settings_screen.dart';
 import '../features/entries/entry_editor_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/records/records_screen.dart';
+import 'app_links.dart';
 import 'widgets/app_shell.dart';
 
 /// One "branch" per tab. StatefulShellRoute keeps each tab's own navigation
@@ -29,7 +30,9 @@ import 'widgets/app_shell.dart';
 final appRouter = GoRouter(
   initialLocation: '/records',
   // An address that isn't a page (a typo, an old bookmark) opens Records.
-  redirect: (_, state) => state.uri.path == '/' || state.uri.path.isEmpty ? '/records' : null,
+  // So does a widget's link (everydaymo://…): AppLinks takes it from there.
+  redirect: (_, state) =>
+      state.uri.path == '/' || state.uri.path.isEmpty || AppLink.parse(state.uri) != null ? '/records' : null,
   onException: (_, _, router) => router.go('/records'),
   routes: [
     StatefulShellRoute.indexedStack(
@@ -58,7 +61,7 @@ final appRouter = GoRouter(
             GoRoute(path: 'goals', builder: (_, _) => const GoalsScreen()),
             GoRoute(
               path: 'investments',
-              builder: (_, _) => const InvestmentsScreen(),
+              builder: (_, s) => InvestmentsScreen(openAddForm: s.uri.queryParameters['add'] == '1'),
               // A holding opens inside the More tab, so Back returns here.
               routes: [
                 GoRoute(path: ':id', builder: (_, s) => AccountDetailScreen(accountId: s.pathParameters['id']!)),
@@ -82,6 +85,7 @@ final appRouter = GoRouter(
         initialKind: EntryKind.values.asNameMap()[s.uri.queryParameters['kind']],
         initialAccountId: s.uri.queryParameters['account'],
         initialToAccountId: s.uri.queryParameters['to'],
+        request: s.extra,
       ),
     ),
     GoRoute(path: '/entry/:id', builder: (_, s) => EntryEditorScreen(entryId: s.pathParameters['id'])),
