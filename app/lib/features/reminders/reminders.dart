@@ -11,6 +11,11 @@ final reminderServiceProvider = Provider<ReminderService>((_) => LocalReminderSe
 /// Whether reminders can arrive at the exact minute (see [ReminderService.canBeExact]).
 final exactRemindersProvider = FutureProvider.autoDispose<bool>((ref) => ref.watch(reminderServiceProvider).canBeExact());
 
+/// Whether the phone still lets the app show notifications (see
+/// [ReminderService.notificationsAllowed]).
+final notificationsAllowedProvider =
+    FutureProvider.autoDispose<bool>((ref) => ref.watch(reminderServiceProvider).notificationsAllowed());
+
 /// Turns reminders on: asks the phone for permission first. Returns false
 /// (and says why) if notifications are blocked.
 Future<bool> turnOnReminders(BuildContext context, WidgetRef ref) async {
@@ -40,8 +45,12 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
   /// What was last sent to the phone, so it's only rescheduled on a change.
   String? _applied;
 
+  /// The change being sent to the phone now. The next one waits for it.
+  Future<void> _sending = Future.value();
+
   /// Back in the app (perhaps from the phone's settings, where exact timing
-  /// may have been allowed): schedule again, and check exactness again.
+  /// or notifications may have been allowed or blocked): schedule again, and
+  /// check both again.
   AppLifecycleListener? _lifecycle;
 
   @override
@@ -61,6 +70,7 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
     });
     _lifecycle = AppLifecycleListener(onResume: () {
       ref.invalidate(exactRemindersProvider);
+      ref.invalidate(notificationsAllowedProvider);
       _applied = null;
       if (ref.read(prefsProvider).value case final prefs?) _sync(prefs);
     });
@@ -81,7 +91,18 @@ class _ReminderSyncState extends ConsumerState<ReminderSync> {
     if (want == _applied) return;
     _applied = want;
     // Scheduled again on every start too: that also picks up a new time zone.
-    on && times.isNotEmpty ? service.schedule(times) : service.cancelAll();
+    // One at a time: scheduling takes several steps, and two running together
+    // could leave a removed reminder behind.
+    _sending = _sending.then((_) async {
+      if (want != _applied) return; // Changed again while waiting.
+      try {
+        await (on && times.isNotEmpty ? service.schedule(times) : service.cancelAll());
+      } catch (e) {
+        // For example, iOS refuses while notifications are blocked. Settings
+        // says so, and coming back to the app tries again.
+        debugPrint('Could not update reminders: $e');
+      }
+    });
   }
 
   @override
@@ -100,7 +121,7 @@ class ReminderSettings extends ConsumerWidget {
       return ListTile(
         leading: const Icon(Icons.notifications_off_outlined),
         title: const Text('Reminders work in the phone app'),
-        subtitle: const Text('A browser can’t show them once the page is closed. Install the Android app to get a '
+        subtitle: const Text('A browser can’t show them once the page is closed. Install the phone app to get a '
             'nudge to record your day.'),
       );
     }
@@ -111,6 +132,7 @@ class ReminderSettings extends ConsumerWidget {
     void save(List<ReminderTime> next) => repo.set(reminderTimesKey, formatReminderTimes(next));
 
     Future<void> pick({ReminderTime? replacing}) async {
+      final messenger = ScaffoldMessenger.of(context);
       final picked = await showTimePicker(
         context: context,
         initialTime: replacing == null
@@ -118,11 +140,17 @@ class ReminderSettings extends ConsumerWidget {
             : TimeOfDay(hour: replacing.hour, minute: replacing.minute),
         helpText: replacing == null ? 'Add a reminder at' : 'Move this reminder to',
       );
-      if (picked == null) return;
+      if (picked == null || !context.mounted) return;
+      final time = (hour: picked.hour, minute: picked.minute);
+      if (time == replacing) return;
+      if (times.contains(time)) {
+        messenger.showSnackBar(SnackBar(content: Text('You already have a reminder at ${picked.format(context)}.')));
+        return;
+      }
       save([
         for (final x in times)
           if (x != replacing) x,
-        (hour: picked.hour, minute: picked.minute),
+        time,
       ]);
     }
 
@@ -175,6 +203,16 @@ class ReminderSettings extends ConsumerWidget {
                     child: Text('Back to ${_spoken(context, defaultReminderTimes)}'),
                   ),
               ],
+            ),
+          ),
+        if (on && ref.watch(notificationsAllowedProvider).value == false)
+          ListTile(
+            leading: const Icon(Icons.notifications_off_outlined),
+            title: const Text('Notifications are blocked'),
+            subtitle: const Text('Reminders can’t arrive until you allow them in your phone’s settings.'),
+            trailing: TextButton(
+              onPressed: () => ref.read(reminderServiceProvider).openNotificationSettings(),
+              child: const Text('Allow'),
             ),
           ),
         if (on && ref.watch(exactRemindersProvider).value == false)

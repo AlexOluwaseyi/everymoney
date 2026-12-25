@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:everyday_mo/core/router.dart';
@@ -93,8 +95,21 @@ class FakeReminders implements ReminderService {
   @override
   final bool supported;
 
-  /// What the permission prompt answers.
-  final bool allow;
+  /// What the permission prompt answers, and whether notifications are allowed.
+  bool allow;
+  int settingsOpens = 0;
+
+  @override
+  Future<bool> notificationsAllowed() async => allow;
+
+  @override
+  Future<void> openNotificationSettings() async => settingsOpens++;
+
+  /// Set to make [schedule] wait, like a slow phone.
+  Completer<void>? hold;
+
+  /// Every call that reached the phone, in order.
+  final calls = <String>[];
 
   /// What is scheduled now (null: nothing).
   List<ReminderTime>? scheduled;
@@ -108,10 +123,18 @@ class FakeReminders implements ReminderService {
   }
 
   @override
-  Future<void> schedule(List<ReminderTime> times) async => scheduled = times;
+  Future<void> schedule(List<ReminderTime> times) async {
+    calls.add('start ${formatReminderTimes(times)}');
+    await hold?.future;
+    calls.add('done ${formatReminderTimes(times)}');
+    scheduled = times;
+  }
 
   @override
-  Future<void> cancelAll() async => scheduled = null;
+  Future<void> cancelAll() async {
+    calls.add('cancel');
+    scheduled = null;
+  }
 
   @override
   set onTap(VoidCallback? f) => tap = f;
