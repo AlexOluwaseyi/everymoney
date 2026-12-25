@@ -1,13 +1,27 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:everyday_mo/core/reminders.dart';
 import 'package:everyday_mo/data/db/app_database.dart';
 import 'package:everyday_mo/data/repositories/account_repository.dart';
 import 'package:everyday_mo/data/repositories/prefs_repository.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
 Future<void> oneAccount(AppDatabase db) => AccountRepository(db).create(
     name: 'Access', kind: AccountKind.bank, openingBalance: 0, openingAt: DateTime(2026), colorValue: 0);
+
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.text('More'));
+  await settleWithDb(tester);
+  await tester.tap(find.text('Settings'));
+  await settleWithDb(tester);
+}
 
 void main() {
   group('times', () {
@@ -119,6 +133,144 @@ void main() {
       await tester.tap(find.text('Allow'));
       await settleWithDb(tester);
       expect(fake.exactAsks, 1);
+    });
+
+    testWidgets('notifications blocked later: Settings says so, until they are allowed again', (tester) async {
+      final fake = FakeReminders(supported: true, allow: false);
+      await pumpApp(tester, reminders: fake, seed: (db) => PrefsRepository(db).set(remindersKey, 'on'));
+      await openSettings(tester);
+      expect(find.text('Notifications are blocked'), findsOneWidget);
+      await tester.tap(find.text('Allow'));
+      expect(fake.settingsOpens, 1);
+
+      // Allowed in the phone's settings, then back to the app.
+      fake
+        ..allow = true
+        ..calls.clear();
+      for (final s in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await settleWithDb(tester);
+      expect(find.text('Notifications are blocked'), findsNothing);
+      expect(fake.calls, ['start 12:00,17:00,22:00', 'done 12:00,17:00,22:00']);
+    });
+
+    testWidgets('picking a time that is already set says so and changes nothing', (tester) async {
+      final fake = FakeReminders(supported: true);
+      await pumpApp(tester, reminders: fake, seed: (db) async {
+        await PrefsRepository(db).set(remindersKey, 'on');
+        await PrefsRepository(db).set(reminderTimesKey, '12:00,20:00');
+      });
+      await openSettings(tester);
+      await tester.tap(find.text('Add a time'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK')); // the picker starts at 20:00
+      await settleWithDb(tester);
+      expect(find.textContaining('You already have a reminder at'), findsOneWidget);
+      expect(fake.scheduled, [(hour: 12, minute: 0), (hour: 20, minute: 0)]);
+    });
+
+    testWidgets('keeping the same time when changing one is not a repeat', (tester) async {
+      final fake = FakeReminders(supported: true);
+      await pumpApp(tester, reminders: fake, seed: (db) => PrefsRepository(db).set(remindersKey, 'on'));
+      await openSettings(tester);
+      await tester.tap(find.byTooltip('Change this time').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await settleWithDb(tester);
+      expect(find.textContaining('You already have a reminder at'), findsNothing);
+      expect(fake.scheduled, defaultReminderTimes);
+    });
+
+    testWidgets('quick changes reach the phone one at a time, and the last one wins', (tester) async {
+      final hold = Completer<void>();
+      final fake = FakeReminders(supported: true)..hold = hold;
+      await pumpApp(tester, reminders: fake, seed: (db) => PrefsRepository(db).set(remindersKey, 'on'));
+      await openSettings(tester);
+      await tester.tap(find.byTooltip('Remove this reminder').last);
+      await settleWithDb(tester);
+      await tester.tap(find.text('Remind me to record my day')); // off
+      await settleWithDb(tester);
+      expect(fake.calls, ['start 12:00,17:00,22:00']); // the rest waits
+
+      hold.complete();
+      await settleWithDb(tester);
+      expect(fake.calls, ['start 12:00,17:00,22:00', 'done 12:00,17:00,22:00', 'cancel']);
+      expect(fake.scheduled, isNull);
+    });
+
+    testWidgets('if the phone refuses once, the next change still goes through', (tester) async {
+      final hold = Completer<void>();
+      final fake = FakeReminders(supported: true)..hold = hold;
+      await pumpApp(tester, reminders: fake, seed: (db) => PrefsRepository(db).set(remindersKey, 'on'));
+      hold.completeError(PlatformException(code: 'Error 1'));
+      await settleWithDb(tester);
+      expect(fake.scheduled, isNull);
+
+      fake.hold = null;
+      await openSettings(tester);
+      await tester.tap(find.byTooltip('Remove this reminder').last);
+      await settleWithDb(tester);
+      expect(fake.scheduled, [(hour: 12, minute: 0), (hour: 17, minute: 0)]);
+    });
+  });
+
+  group('iPhone', () {
+    final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
+    const timezone = MethodChannel('flutter_timezone');
+    late List<MethodCall> calls;
+    late String zone;
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      IOSFlutterLocalNotificationsPlugin.registerWith();
+      calls = [];
+      zone = 'Africa/Lagos';
+      messenger.setMockMethodCallHandler(plugin, (call) async {
+        calls.add(call);
+        return switch (call.method) {
+          'initialize' => true,
+          'checkPermissions' => {'isEnabled': false},
+          _ => null,
+        };
+      });
+      messenger.setMockMethodCallHandler(timezone, (_) async => {'identifier': zone});
+    });
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(plugin, null);
+      messenger.setMockMethodCallHandler(timezone, null);
+    });
+
+    test('scheduling again uses the time zone the phone is in now', () async {
+      final service = LocalReminderService();
+      List<Object?> zones() => [
+            for (final c in calls)
+              if (c.method == 'zonedSchedule') (c.arguments as Map)['timeZoneName'],
+          ];
+      await service.schedule([(hour: 12, minute: 0)]);
+      zone = 'Europe/London';
+      await service.schedule([(hour: 12, minute: 0)]);
+      expect(zones(), ['Africa/Lagos', 'Europe/London']);
+    });
+
+    test('reads whether notifications are allowed', () async {
+      expect(await LocalReminderService().notificationsAllowed(), isFalse);
+    });
+
+    // Nothing in Dart can check this: without it, iOS hides reminders while
+    // the app is open, and tapping one doesn't open a new entry.
+    test('the app delegate receives notifications', () {
+      expect(File('ios/Runner/AppDelegate.swift').readAsStringSync(),
+          contains('UNUserNotificationCenter.current().delegate = self'));
     });
   });
 }

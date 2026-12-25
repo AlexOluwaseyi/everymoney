@@ -51,6 +51,13 @@ abstract class ReminderService {
   /// Asks for permission to show notifications. True if allowed.
   Future<bool> requestPermission();
 
+  /// Whether the phone lets this app show notifications now. It can be turned
+  /// off in the phone's settings after reminders were switched on.
+  Future<bool> notificationsAllowed();
+
+  /// Opens the phone's notification settings for this app.
+  Future<void> openNotificationSettings();
+
   /// Replaces every scheduled reminder with one a day at each of [times].
   Future<void> schedule(List<ReminderTime> times);
 
@@ -82,15 +89,19 @@ class LocalReminderService implements ReminderService {
   bool get supported =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> _init() async {
-    // Reminders fire at a wall-clock time ("5pm here"), so the scheduler needs
-    // the phone's time zone, not just UTC.
-    tzdata.initializeTimeZones();
+  /// Reminders fire at a wall-clock time ("5pm here"), so the scheduler needs
+  /// the phone's time zone, not just UTC. Read every time, because the app can
+  /// stay open in the background while its owner travels.
+  Future<void> _useLocalTimeZone() async {
     try {
       tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('Africa/Lagos'));
     }
+  }
+
+  Future<void> _init() async {
+    tzdata.initializeTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_stat_notify'),
@@ -120,6 +131,20 @@ class LocalReminderService implements ReminderService {
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   @override
+  Future<bool> notificationsAllowed() async {
+    await _initialized;
+    if (_android case final android?) return await android.areNotificationsEnabled() ?? true;
+    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    return (await ios?.checkPermissions())?.isEnabled ?? true;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    await _initialized;
+    await _plugin.openAppNotificationSettings();
+  }
+
+  @override
   Future<bool> canBeExact() async {
     await _initialized;
     // iOS always delivers on time; Android needs the alarm permission.
@@ -135,6 +160,7 @@ class LocalReminderService implements ReminderService {
   @override
   Future<void> schedule(List<ReminderTime> times) async {
     await _initialized;
+    await _useLocalTimeZone();
     await _plugin.cancelAll();
     // On the minute if allowed; otherwise Android may batch it up to an hour
     // later, which is still better than no reminder.
